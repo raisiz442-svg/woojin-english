@@ -89,3 +89,60 @@ html.ww{background:#0e1329;color:#fff;font-family:"Noto Sans CJK KR","Apple SD G
 #evolve button{margin-top:16px;background:#ffe259}
 @keyframes crack{0%,25%{transform:rotate(-9deg)}15%,40%{transform:rotate(9deg)}75%{transform:scale(1.1);filter:brightness(2)}100%{transform:scale(0);opacity:0}}
 @media(prefers-reduced-motion:reduce){#evolve .before{display:none}#evolve .after{animation:none}}
+
+html.exam{background:#0e1329;color:#f7f8ff;color-scheme:dark;font-family:"Noto Sans CJK KR","Apple SD Gothic Neo",sans-serif}
+.exam #learn{padding:12px 15px 28px;max-width:540px}
+.exam #learn p{color:#c4cde4}
+.exam #learn button{background:#222c4a;color:#f9f9ff;border:1px solid #414e73;box-shadow:0 3px 0 #060a19;font-weight:700;min-height:44px;border-radius:13px}
+.exam #learn .row:first-child b{color:#ffdd4b;font-size:16px}
+.exam #learn .go,.exam #learn button[aria-pressed=true]{color:#19182f;background:#ffdb38;border-color:#ffef8a;box-shadow:0 3px #c78012}
+.exam #learn .go{font-size:17px;min-height:49px}
+.exam #learn .box{background:linear-gradient(145deg,#202c50,#171e39 80%);border-color:#354268}
+.exam #learn strong{color:#ffdf49}
+.exam #learn #quiz strong{color:white;font-size:clamp(21px,6.2vw,29px);margin:0 0 6px;min-height:2.46em}
+.exam #learn #quiz{margin-top:0;padding:14px}
+.exam #learn #quiz small{color:#ffe269;letter-spacing:1px}
+.exam #learn #quiz input{color:white;background:#101831;border:2px solid #546387;caret-color:#ffdd45}
+.exam #learn #quiz input::placeholder{color:#a6b5d6}
+.exam #learn #quiz input:focus{outline:none;border-color:#ffda38;box-shadow:0 0 0 3px #ffdb3818}
+.exam #learn #quiz #hint{background:#323c61;color:#fff4b4;border:1px solid #636f95}
+.exam #learn #clock{color:#ffdc39;margin:10px 2px;font-size:16px}
+.exam #clock .track{background:#293758}
+.exam #learn #clock.urgent{color:#ff818b}
+.exam #learn #feedback{color:#dfeaff;min-height:3.35em;font-size:16px;margin:7px 0 0}
+.exam #learn :is(.review,#feedback).yes{background:#103e42;color:#85ffdc}
+.exam #learn :is(.review,#feedback).no{background:#45253e;color:#ffcad0}
+.exam #learn :is(.review,#feedback).other{background:#493a1e;color:#ffdd62}
+.exam #learn mark{background:#751431;color:#ffb6bb;text-decoration-color:#ff6572}
+.exam #learn .buddy{height:114px;display:flex;align-items:center;gap:10px;position:relative;overflow:hidden;background:radial-gradient(ellipse at bottom left,#6149b3,transparent 66%),linear-gradient(115deg,#213776,#182342);border:1px solid #424f80;border-radius:18px;padding:3px 12px 3px 4px;margin:12px 0}
+.buddy:before{content:'✦';position:absolute;top:9%;left:3%;color:#fff49e;text-shadow:95px 54px #ffe55d,205px 9px #98c4ff,280px 60px #78ffdb}
+.exam #learn .buddy svg{position:static;display:block;width:100%;height:100%}
+.buddy .avatar{height:100%;aspect-ratio:1/1;flex:none;position:relative;animation:bob 3s ease-in-out infinite}
+.buddy .words{position:relative;flex:1;min-width:0}
+.exam #learn .buddy small{font-size:12px;color:#ffdf59;letter-spacing:.2px}
+.buddy .cheer{font-size:15px;line-height:1.35;font-weight:800;color:white;margin-top:4px}
+.buddy[data-mood=yes] .avatar{animation:hop .51s ease-out}
+.buddy[data-mood=no] .avatar{animation:nod .55s ease-out}
+.buddy[data-mood=yes] .cheer{color:#82ffdf}
+.buddy[data-mood=other] .cheer{color:#ffdf59}
+@keyframes hop{35%{transform:translateY(-9px) rotate(-9deg)}70%{transform:rotate(7deg)}}
+@keyframes nod{50%{transform:translateY(5px) rotate(8deg)}}
+.exam #learn #quiz #skip,.exam #learn #partial{box-shadow:none;background:transparent;border:0;color:#bcc8eb;font-size:14px}
+.exam #learn h1{font-size:22px}
+.exam.tight #learn{padding:5px 10px}
+.exam.tight #learn .buddy{height:68px;margin:6px 0}
+.exam.tight .buddy .cheer{font-size:13px;margin:0}
+.exam.tight #learn .row:first-child button{min-height:34px;font-size:14px;padding:4px 10px}
+.exam.tight #learn #clock{margin:4px 0;font-size:14px}
+.exam.tight #learn #quiz{padding:6px 10px}
+.exam.tight #learn #quiz strong{font-size:19px;min-height:2.46em;margin-bottom:2px}
+.exam.tight #learn #quiz input{padding:7px;font-size:18px}
+.exam.tight #learn #feedback{font-size:14px;min-height:3.35em;margin-top:4px}
+.exam.tight #learn #quiz #skip{min-height:32px;padding:3px}
+.exam.tight #learn .go{min-height:44px;padding:6px}
+.exam.mini #learn .buddy{height:54px;margin:3px 0}
+.exam.mini #learn #quiz strong{min-height:1.24em;font-size:17px}
+.exam.mini #learn #quiz small{font-size:11px}
+.exam.mini #learn #quiz{padding:3px 8px}
+.exam.mini #learn #feedback{font-size:13px}
+@media(prefers-reduced-motion:reduce){.exam .buddy .avatar{animation:none!important}}

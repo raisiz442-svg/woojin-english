@@ -841,7 +841,31 @@ function stopClock(){
   clearInterval(ticker);ticker=null;
  }
 }
-function show(html){document.documentElement.classList.remove("ww");stopClock();stopVoice();app.innerHTML=html;window.scrollTo(0,0)}
+function sizeExam(){
+ const root=document.documentElement;
+ const h=window.visualViewport?.height||innerHeight;
+ root.classList.toggle('tight',!!app.querySelector('#quiz')&&h<580);
+ root.classList.toggle('mini',!!app.querySelector('#quiz')&&h<375);
+}
+window.visualViewport?.addEventListener('resize',sizeExam);
+window.addEventListener('resize',sizeExam);
+function mascot(message,mood=''){
+ const el=app.querySelector('.buddy');
+ if(!el)return;
+ el.dataset.mood=mood;
+ el.innerHTML='<div class="avatar">'+rabbit()+'</div><div class="words"><small>Lv. '+level()+' · '+tier()+'</small><div class="cheer"></div></div>';
+ el.querySelector('.cheer').textContent=message
+}
+function examTheme(){
+ const active=mode===2&&(screenName==='units'||screenName==='study');
+ document.documentElement.classList.toggle('exam',active);
+ if(active){
+  app.firstElementChild.insertAdjacentHTML('afterend','<div class="buddy"></div>');
+  mascot(screenName==='units'?'우진아, 오늘은 어느 단원에 도전할까?':'우진아, 수고했어! 결과를 확인해 봐.')
+ }
+ sizeExam()
+}
+function show(html){document.documentElement.classList.remove("ww");stopClock();stopVoice();app.innerHTML=html;examTheme();window.scrollTo(0,0)}
 let screenName='home', paused=null, showingScore=false;
 function go(page){
  if(page===screenName)return;
@@ -881,7 +905,7 @@ function home(){
  document.documentElement.classList.remove('printing');
  lobby()
 }
-function paper(){document.documentElement.classList.remove("ww");go("paper");document.documentElement.classList.add('printing');resizePreview();window.scrollTo(0,0)}
+function paper(){document.documentElement.classList.remove("ww","exam","mini","tight");go("paper");document.documentElement.classList.add('printing');resizePreview();window.scrollTo(0,0)}
 function nav(title,fn='home()'){return `<div class="row"><button onclick="goBack()">‹ ${screenName==="study"?(deck.length<15?'이전':'단원 선택'):fn==='home()'?'첫 화면':'단원 선택'}</button><b>${title}</b></div>`}
 function setup(m){
  mode=m;go("units");
@@ -943,7 +967,7 @@ function draw(duration=limitMs,draft="",prior=null){
  }
  const label=form.querySelector('small');
  label.textContent=(rounds.length?'틀린 문제 · '+rounds.length+'차 복습  /  ':'')+'UNIT '+w.u;
- label.style.color=rounds.length?'#a73026':'#514598';
+ mascot(rounds.length?'다시 도전! 천천히 떠올려 봐.':combo>1?combo+'연속 정답! 다음 단어도 가자!':pos?'우진아, 계속 가자!':'우진아, 같이 풀어 보자!');
  form.querySelector('strong').textContent=w.ko;
  input.value=draft;
  feedback.textContent='';feedback.className='';
@@ -987,7 +1011,8 @@ function draw(duration=limitMs,draft="",prior=null){
   answer=cleanAnswer(answer);locked=answer;input.value=answer;
   const status=classify(w,answer),ok=status==="yes",other=status==="other";
   results.push({...w,answer,ok,other,timedOut});
-  if(!prior)record(w,status,usedHint);
+  const reaction=prior?'':record(w,status,usedHint);
+  mascot(reaction||(ok?'맞았어, 우진아!':other?'뜻은 같아! 이번 표현도 기억해 둬.':timedOut?'괜찮아, 복습할 때 다시 보자!':'괜찮아! 같이 다시 해 보자.'),status);
   skip.style.visibility=partial.style.visibility='hidden';
   renderAnswer(feedback,results[results.length-1]);
   submit.textContent=last?(results.some(wrongAnswer)?'틀린 문제 다시 풀기 →':'결과 보기'):'다음 문제 →';
@@ -1075,7 +1100,7 @@ function finish(){
  const full=results.length===deck.length;
  const summary=rounds.length?`<div class="review yes"><b>${full&&!wrong.length?'오답 복습을 마쳤어!':'틀린 문제 · '+rounds.length+'차 복습'}</b><br>첫 시험 정답 ${first.filter(r=>r.ok).length} / ${first.length} · △ 같은 뜻 ${totalOther(first)}개 · 복습 ${rounds.length}회</div>`:'';
  show(nav('시험 결과')+summary+`<div class="box"><p>${rounds.length?"이번 복습 · ":""}푼 문제 ${results.length}개 · 남은 문제 ${deck.length-results.length}개</p><strong>정답 ${results.filter(r=>r.ok).length}개</strong><p>△ 같은 뜻 ${totalOther(results)}개 · 오답 ${wrong.length}개</p>${wrong.length?'<button class="go wide" onclick="retry()">오답만 다시 풀기</button>':''}${results.length<deck.length?'<button class="wide" onclick="pos=results.length;draw()">이어서 풀기</button>':''}<button class="wide" onclick="goBack()">새 시험 시작</button></div><h3>${rounds.length?"첫 시험":"시험"} 답안 확인</h3>`);
- if(full){const msg=document.createElement('div');msg.className='review yes';msg.textContent=rounds.length?'역시 해낼 줄 알았어 우진아!':first.every(r=>r.ok)?'우진이 THE GOAT 👑':'우진아, 오늘도 한 걸음 더!';app.prepend(msg)}
+ if(full){const msg=document.createElement('div');msg.className='review yes';msg.textContent=rounds.length?'역시 해낼 줄 알았어 우진아!':first.every(r=>r.ok)?'우진이 THE GOAT 👑':'우진아, 오늘도 한 걸음 더!';mascot(msg.textContent,"yes")}
  const list=[first,...rounds.slice(1),results];
  if(!rounds.length)list.pop();
  list.forEach((answers,i)=>{

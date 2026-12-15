@@ -79,7 +79,7 @@ function record(w,status,hint){
  }
  if(stageAt(prev)<stage())data.evolving=true;
  save();if(level()>prev)msg+='  LV. '+level()+' 달성!';
- if(msg)flash(msg)
+ if(msg&&!app.querySelector('#quiz'))flash(msg);return msg
 }
 const stageAt=lv=>tiers.filter(([n])=>lv>=n).length-1;
 const stage=()=>stageAt(level());
@@ -205,7 +205,7 @@ function lobby(){
  ${btn(rabbit(),'poke()','pet')}<div class="player"><div class="flex"><b>Lv. ${level()}　우진이 <small> · ${esc(titles().includes(data.title)?data.title:titles()[0])}</small></b><small>${data.xp%100} / 100 XP</small></div><div style="font-size:12px;color:#9af6ee">${tier()} · ${tiers[stage()+1]?`다음 진화까지 ${(tiers[stage()+1][0]-1)*100-data.xp} XP`:"최종 진화"}</div><div class="track2"><i style="width:${data.xp%100}%"></i></div></div></div>
  ${birthday()?panel('🎉 생일 한정 모자와 1,021코인 지급 완료!<p>'+esc(data.letter||'우진아, 사랑해! 오늘은 네가 주인공이야.')+'</p>'):''}
  <div class="tiles">${btn('▶　모바일 시험 시작','setup(2)','gold primaryTile')}
- ${[['📚','단어카드','setup(1)'],['👾','보스 배틀',"view('battle')"],['📕','오답노트 '+weak().length,"view('errors')"],['📝','시험지 생성','paper()'],['🏆','기록 · 업적',"view('stats')"],['🎁','가족 보상',"view('rewards')"],['🐰','우진토끼 상점',"view('shop')"],['🎯',done===30?'오늘 미션 완료 ✓':'남은 '+(30-done)+'문제 풀기','dailyQuiz()']].map(([icon,name,fn])=>btn('<span>'+icon+'</span>'+name,fn)).join('')}</div>
+ ${[['📚','단어카드','setup(1)'],['👾','보스 배틀',"view('battle')"],['📕','오답노트 '+weak().length,"view('errors')"],['📝','시험지 생성','paper()'],['🏆','기록 · 업적',"view('stats')"],['🎁','가족 보상',"view('rewards')"],stage()?['🐰','우진토끼 상점',"view('shop')"]:['🔒','상점 · Lv. 5','locked'],['🎯',done===30?'오늘 미션 완료 ✓':'남은 '+(30-done)+'문제 풀기','dailyQuiz()']].map(([icon,name,fn])=>fn==='locked'?'<button disabled aria-label="레벨 5에 상점 열림"><span>🔒</span>상점 · Lv. 5</button>':btn('<span>'+icon+'</span>'+name,fn)).join('')}</div>
  ${panel(`<div class="flex"><b>오늘의 미션</b><small>${done} / 30문제</small></div><div class="track2"><i style="width:${done*100/30}%"></i></div><p>${done===30?'✓ 우진아, 오늘 목표 달성! 이제 쉬어도 좋아.':'오늘은 30문제만! '+(30-done)+'문제 남았어.'}</p>`)}
  <section id="installPanel"></section><p style="text-align:center;margin:18px"><a style="color:#c4cde4" href="./classic/">기존 영어 단어장 열기 ↗</a></p>`);installPanel();if(gift)celebrate();if(location.hash!=="#parent")evolution()
 }
@@ -256,6 +256,7 @@ function poke(){
 }
 const panels={stats:['기록 · 업적',report],shop:['우진토끼 상점',shop],errors:['오답노트',errors],family:['부모님 설정',family],rewards:['가족 보상',rewards],battle:['보스 배틀',arena]};
 function view(id){
+ if(id==='shop'&&!stage()){screenName='home';lobby();return}
  go(id);world('<div class="flex">'+btn('‹ 첫 화면','goBack()')+'<h2>'+panels[id][0]+'</h2></div><div id="content"></div>');
  if(id==='shop'){tryOn=null;category=4}
  if(id==='battle'){fight=null;combo=0}
@@ -340,10 +341,11 @@ function effects(kit){
 }
 let category=4,tryOn=null;
 function shop(){
+ if(!stage())return panel('Lv. 5에 열려요.');
  const kit=gear();
  if(tryOn!==null)kit[category]=tryOn;
  const chosenItem=wardrobe[tryOn];
- const displayStage=stage()||1;
+ const displayStage=stage();
  const previewTitle=category===8&&tryOn?chosenItem[0]:data.title;
  const opts=wardrobe.map((item,i)=>({item,i})).filter(({item,i})=>i&&item[1]===category);
  const cards=opts.map(({item:[name,slot,cost,c,sym],i})=>{
@@ -363,11 +365,13 @@ function shop(){
  ${panel('<h3>진화 도감</h3>'+tiers.map(([n,name],i)=>'<p>'+(stage()===i?'▶ ':level()>=n?'✓ ':'')+'Lv. '+n+'　'+name+'</p>').join(''))}`
 }
 function clearKit(){
+ if(!stage())return;
  if(category===8)data.title='영어 탐험가';
  else{const kit=gear();kit[category]=0;data.outfit=kit;data.wear=0}
  tryOn=null;save();redraw()
 }
 function buy(i){
+ if(!stage())return;
  const [name,slot,cost]=wardrobe[i];
  if(!data.owned.includes(i)){
   if(!cost)return;
