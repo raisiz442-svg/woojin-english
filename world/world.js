@@ -123,7 +123,7 @@ function lobby(){
  const done=Math.min(30,d.n);
  const gift=birthday()&&data.gift.slice(0,4)!==day().slice(0,4);
  if(gift){data.gift=day();data.coins+=1021;if(!data.owned.includes(4))data.owned.push(4);data.wear=4;save()}
- world(`<div class="flex"><div class="logo"><b>WOOJIN</b> WORLD</div><div class="pills"><span>🔥 ${streak()}</span><span>🪙 ${data.coins}</span></div></div>
+ world(`<div class="flex"><div class="logo" style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none"><b>WOOJIN</b> WORLD</div><div class="pills"><span>🔥 ${streak()}</span><span>🪙 ${data.coins}</span></div></div>
  ${quiet?panel('저장 공간을 확인해 줘. 기록이 저장되지 않을 수 있어.'):''}
  <div class="skybox">${scenery}<div class="speech" id="say">${birthday()?'우진아, 생일 축하해! 🎂':'우진아! 오늘도 달려보자!'}</div>
  ${btn(rabbit(),'poke()','pet')}<div class="player"><div class="flex"><b>Lv. ${level()}　우진이 <small> · ${esc(titles().includes(data.title)?data.title:titles()[0])}</small></b><small>${data.xp%100} / 100 XP</small></div><div class="track2"><i style="width:${data.xp%100}%"></i></div></div></div>
@@ -315,3 +315,31 @@ if(location.hash==='#parent'){
 window.addEventListener('hashchange',()=>{
  if(location.hash==='#parent')location.reload()
 });
+
+// The hidden reward uses item 5 as its only discovery flag.
+function resetRabbit(){
+ if(!data.owned.includes(5)){
+  taps=0;flash('이 기기에서는 아직 발견하지 않았어요.');return
+ }
+ if(!confirm('이 기기의 번개 머리띠만 회수하고 우진토끼를 첫 발견 상태로 돌릴까요? 학습 기록과 코인은 유지됩니다.'))return;
+ try{
+  const latest=JSON.parse(localStorage.getItem(dbKey));
+  if(!latest||!Array.isArray(latest.owned))throw Error();
+  latest.owned=latest.owned.filter(id=>id!==5);
+  if(latest.wear===5)latest.wear=0;
+  localStorage.setItem(dbKey,JSON.stringify(latest));
+  location.replace(location.pathname+location.search+'#home');
+  location.reload()
+ }catch{flash('저장하지 못했어요. 기기의 저장 공간을 확인해 주세요.')}
+}
+if(location.hash==='#reset-rabbit')window.addEventListener('DOMContentLoaded',resetRabbit,{once:true});
+window.addEventListener('hashchange',()=>{if(location.hash==='#reset-rabbit')location.reload()});
+let logoHold;
+document.addEventListener('pointerdown',e=>{
+ clearTimeout(logoHold);
+ if(e.target.closest('.logo')&&screenName==='home'){
+  logoHold=setTimeout(()=>{if(screenName==='home')resetRabbit()},3000)
+ }
+});
+for(const event of ['pointerup','pointercancel','scroll'])window.addEventListener(event,()=>clearTimeout(logoHold));
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.logo'))e.preventDefault()});
