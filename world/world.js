@@ -5,9 +5,18 @@ const day=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'
 function ago(n){let d=new Date();d.setDate(d.getDate()-n);return day(d)}
 const keyOf=w=>w.u+':'+w.en;
 const prizes=['오늘 메뉴 결정권','게임 시간 20분 추가권','간식 선택권','다리 마사지 10분 이용권','오늘 하루 집안일 면제권','엄마 아빠한테 부탁하기'];
-const fresh=()=>({version:1,xp:0,coins:0,days:{},log:{},best:0,boss:0,owned:[0],wear:0,claimed:{},requests:{},names:prizes.slice(),targets:[7,100,7,3,5,240],alias:'',birthday:'',letter:'',gift:'',title:'영어 탐험가',sound:false});
+const fresh=()=>({version:1,xp:0,coins:0,days:{},log:{},best:0,boss:0,owned:[0],wear:0,claimed:{},requests:{},names:prizes.slice(),targets:[7,100,7,3,5,240],profileDefaults:1,alias:'조쫄쫄',birthday:'10-21',letter:'',gift:'',title:'영어 탐험가',sound:false});
+function loadProfile(saved){
+ const defaults=fresh();
+ const merged={...defaults,...saved};
+ if(!saved.profileDefaults){
+  merged.alias ||= defaults.alias;
+  merged.birthday ||= defaults.birthday;
+ }
+ return merged;
+}
 let data=fresh(),combo=0,usedHint=false,taps=0,month=0,toastId,quiet=false;
-try{const saved=JSON.parse(localStorage.getItem(dbKey));if(saved?.version===1)data={...data,...saved}}catch{quiet=true}
+try{const saved=JSON.parse(localStorage.getItem(dbKey));if(saved?.version===1)data=loadProfile(saved)}catch{quiet=true}
 function save(){try{localStorage.setItem(dbKey,JSON.stringify(data))}catch{quiet=true;flash('저장 공간을 확인하고 기록을 백업해 줘.')}}
 function flash(msg){
  document.getElementById('flash')?.remove();clearTimeout(toastId);
@@ -232,7 +241,7 @@ function family(){
  return panel('<h3>가족 보상 승인</h3><p>이 기기에서 함께 확인하는 방식이에요. 별도 비밀번호는 없어요.</p>'+
  (Object.keys(data.requests).map(i=>'<p>'+esc(data.names[i])+' · '+esc(data.requests[i])+'</p>'+btn('승인','approve('+i+')','gold')+' '+btn('다시 상의하기','delete data.requests['+i+'];save();redraw()')).join('')||'대기 중인 요청이 없어요.'))+massage()+
  panel(`<form id="prefs" onsubmit="storePrefs(event)">
- <h3>우진이 맞춤 설정</h3><p>개인 정보는 이 기기에만 저장돼요. 설정 파일을 불러오거나 직접 입력하세요.</p>
+ <h3>우진이 맞춤 설정</h3><p>기본 별명과 생일은 공개 앱에 포함돼요. 수정한 내용과 편지는 이 기기에만 저장돼요.</p>
  <label>별명<input name="alias" maxlength="16" value="${esc(data.alias)}"></label>
  <label>생일 (월-일)<input name="birthday" placeholder="MM-DD" value="${esc(data.birthday)}"></label>
  <label>생일 편지<textarea name="letter" maxlength="1000">${esc(data.letter)}</textarea></label>
@@ -261,7 +270,7 @@ async function restore(file){
   else{
    if(v.version!==1||typeof v.gift!=='string'||!Array.isArray(v.owned)||!Array.isArray(v.names)||v.names.length!==6||!Array.isArray(v.targets)||v.targets.length!==6||!['log','days','requests','claimed'].every(k=>v[k]&&typeof v[k]==='object')||!Object.keys(v.requests).every(k=>/^[0-5]$/.test(k))||!Object.values(v.log).every(r=>Array.isArray(r.hits))||!['xp','coins','boss','best','wear'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0)||!v.targets.every(n=>Number.isSafeInteger(n)&&n>0)||!Object.values(v.days).every(d=>['n','right','solo','fix'].every(k=>Number.isSafeInteger(d[k]))))throw Error();
    if(!confirm('현재 기록을 백업 파일 내용으로 교체할까요?'))return;
-   data={...fresh(),...v};paused=null
+   data=loadProfile(v);paused=null
   }
   save();redraw();flash('불러오기 완료!')
  }catch{flash('파일을 확인해 주세요.')}
