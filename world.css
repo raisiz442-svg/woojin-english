@@ -1,0 +1,49 @@
+html.ww{background:#0e1329;color:#fff;font-family:"Noto Sans CJK KR","Apple SD Gothic Neo",sans-serif}
+.ww #learn{max-width:630px;padding:14px 16px 32px}
+.ww #learn button{background:#222b49;color:#fff;border:1px solid #394565;border-radius:14px;box-shadow:0 3px #080d20;padding:10px;font-size:15px}
+.ww #learn button:active{transform:translateY(2px)}
+.ww #learn .gold{background:#ffda39;color:#211e32;border-color:#ffec87;box-shadow:0 4px #cf841c;font-weight:900}
+.ww #learn .flex{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ww #learn p,.ww #installPanel{color:#c4cde4;font-size:14px}
+.ww #learn h2{font-size:18px;margin:19px 0 10px}
+.ww #learn h3{font-size:17px;margin-bottom:8px}
+.ww #learn .logo{font:bold italic clamp(17px,5vw,26px) Arial;letter-spacing:-1px}
+.ww .sun,.ww .logo b,.ww #learn small{color:#ffdf49}
+.ww #learn .pills{font:bold 14px Arial;white-space:nowrap;display:flex;align-items:center;gap:5px}
+.ww .pills span{padding:7px 8px;border-radius:18px;background:#242d4a}
+.ww #learn .gear{padding:0;background:none;box-shadow:none;border:0;font-size:23px;min-width:31px}
+.ww .skybox{position:relative;background:linear-gradient(#1b2862,#5251af 69%,#ed99ac);border-radius:23px;overflow:hidden;border:1px solid #5c6394;isolation:isolate;margin:6px 0 14px;text-align:center}
+.ww #learn svg{position:static;width:auto;height:100%}
+.ww #learn .land{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.ww .speech{display:table;margin:13px auto 2px;padding:8px 15px;color:#141731;background:white;border-radius:13px;font-size:14px;font-weight:800;position:relative;box-shadow:0 3px #15193755}
+.ww .speech:after{content:'';position:absolute;bottom:-7px;left:48%;border:8px solid transparent;border-top-color:white;border-bottom:0}
+.ww #learn .pet{background:none;box-shadow:none;border:0;padding:0;height:162px;width:100%}
+.ww .pet svg{animation:bob 3s ease-in-out infinite;filter:drop-shadow(0 5px 0 #14173066)}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.ww .player{background:#161e39ef;padding:12px 16px;text-align:left;font-size:14px}
+.ww .player small{font:700 12px Arial!important;letter-spacing:0!important}
+.ww .track2{height:8px;background:#394362;border-radius:8px;overflow:hidden;margin:7px 0 3px}
+.ww .track2 i{display:block;background:#ffda39;height:100%;border-radius:8px}
+.ww #learn .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}
+.ww #learn .tiles button{text-align:left;display:flex;align-items:center;gap:9px;min-height:64px}
+.ww #learn .tiles span{font-size:22px}
+.ww #learn .tiles .primaryTile{grid-column:1/-1;justify-content:center;font-size:18px;min-height:54px}
+.ww .panel{padding:15px;background:#1b2340;border:1px solid #313b5c;border-radius:17px;margin:12px 0;overflow-wrap:anywhere}
+.ww #learn .panel p{margin:6px 0}
+.ww #learn .panel .flex{margin:6px 0}
+.ww #learn .panel button{min-height:41px}
+.ww .days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:13px}
+.ww .days span{padding:6px 0;border-radius:7px}
+.ww .earned{background:#ffdc3c;color:#10152c}
+.ww #learn input,.ww textarea{font:inherit;font-size:16px;width:100%;margin:5px 0 12px;border:0;border-radius:10px;padding:10px;background:#fff;color:#171a37}
+.ww #learn input[type=file]{font-size:13px}
+.ww #learn button[aria-pressed=true]{border-color:#ffdc39;color:#ffdc39}
+.ww #learn #installPanel p{color:#a0f0c2!important}
+.ww #learn .arena{text-align:center}
+.ww .foe{font-size:76px;line-height:1.3}
+.ww .dance svg{animation:dance .55s infinite alternate}
+@keyframes dance{from{transform:rotate(-12deg)}to{transform:rotate(12deg) translateY(-9px)}}
+.ww .music{position:absolute;font-size:31px;animation:notes 1.5s infinite;color:#ffe143}
+@keyframes notes{to{transform:translateY(-90px) rotate(25deg);opacity:0}}
+#flash{position:fixed;pointer-events:none;top:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;font:bold 15px sans-serif;color:#171834;background:#ffe343;padding:13px;border-radius:16px;z-index:99}
+@media(prefers-reduced-motion:reduce){.ww *{animation:none!important}}

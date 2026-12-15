@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>우진이의 영어 단어 시험 · Book 1</title>
+<title>WOOJIN WORLD · 우진이의 영어 모험</title>
 <style>
   :root {
     --purple: #5840c7;
@@ -188,15 +188,15 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="icon" href="./icon-192.png">
-<meta name="theme-color" content="#342875">
-<meta name="apple-mobile-web-app-title" content="우진 단어장">
+<meta name="theme-color" content="#10152c">
+<meta name="apple-mobile-web-app-title" content="우진월드">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 #installPanel{text-align:center;margin-top:22px;color:#514598}
 #installPanel summary{cursor:pointer;font-weight:bold;padding:10px}
 #learn #installPanel p{margin:6px 0;font-size:13px}
 </style>
-</head>
+<link rel="stylesheet" href="world.css"></head>
 <body><script>
 let installer=null,readyOffline=false;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -841,7 +841,7 @@ function stopClock(){
   clearInterval(ticker);ticker=null;
  }
 }
-function show(html){stopClock();stopVoice();app.innerHTML=html;window.scrollTo(0,0)}
+function show(html){document.documentElement.classList.remove("ww");stopClock();stopVoice();app.innerHTML=html;window.scrollTo(0,0)}
 let screenName='home', paused=null, showingScore=false;
 function go(page){
  if(page===screenName)return;
@@ -851,7 +851,7 @@ function go(page){
 function goBack(){history.back()}
 function pauseSession(){
  stopClock();
- paused={limitMs,remaining,mode,deck,pos,results,rounds,checked,showingScore,selection:[...chosen],
+ paused={usedHint,limitMs,remaining,mode,deck,pos,results,rounds,checked,showingScore,selection:[...chosen],
  draft:app.querySelector('form input')?.value||''}
 }
 function resumeSession(){
@@ -864,7 +864,7 @@ function resumeSession(){
  const graded=mode===2&&saved.checked;
  const prior=graded?results[pos]:null;
  if(graded)results=results.slice(0,pos);
- draw(saved.remaining,saved.draft,prior);
+ draw(saved.remaining,saved.draft,prior);usedHint=saved.usedHint;
 }
 window.addEventListener('popstate',e=>{
  if(screenName==='study')pauseSession();
@@ -874,17 +874,15 @@ window.addEventListener('popstate',e=>{
  if(page==='paper')paper();
  else if(page==='study'&&paused)resumeSession();
  else if(page==='units')setup(e.state.mode);
+ else if(panels[page])view(page);
  else home()
 });
 function home(){
  document.documentElement.classList.remove('printing');
- show(`<div class="hero"><svg viewBox="0 0 160 175" aria-hidden="true"><g fill="#ffdc8c"><path d="M33 20l3 10 10 3-10 3-3 10-3-10-10-3 10-3Z"/><circle cx="127" cy="22" r="3"/><circle cx="21" cy="120" r="3"/></g><g transform="rotate(-23 86 89)"><circle cx="86" cy="89" r="44" fill="#ffba76"/><path d="M44 77Q88 97 128 77M49 111Q86 122 123 111" stroke="#f48a66" stroke-width="9" fill="none"/><path d="M44 83C-45 104 216 104 128 83" stroke="#ffeaa8" stroke-width="8" fill="none"/></g><path d="M121 137l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z" fill="white"/></svg><small>BOOK 01　✦</small><h1>우진이의<br>영어 단어장</h1><small>${units.length}개 단원 · ${words.length}개 단어</small></div>
- ${[['▤','시험지 생성','시험지와 정답지 인쇄','paper()',''],['Aa','공부 단어카드','영어와 한글 뜻을 한눈에','setup(1)','background:#d6f6ed;color:#08725b'],['✓','모바일 시험','직접 쓰고 바로 채점하기','setup(2)','background:#ffefd7;color:#995008']].map(([icon,t,d,fn,c])=>`<button class="option" onclick="${fn}"><b style="${c}">${icon}</b><span>${t}<span>${d}</span></span></button>`).join('')}`)
- app.insertAdjacentHTML('beforeend','<section id="installPanel"></section>');
- installPanel();
+ lobby()
 }
-function paper(){go("paper");document.documentElement.classList.add('printing');resizePreview();window.scrollTo(0,0)}
-function nav(title,fn='home()'){return `<div class="row"><button onclick="goBack()">‹ ${screenName==="study"?"단원 선택":fn==='home()'?'첫 화면':'단원 선택'}</button><b>${title}</b></div>`}
+function paper(){document.documentElement.classList.remove("ww");go("paper");document.documentElement.classList.add('printing');resizePreview();window.scrollTo(0,0)}
+function nav(title,fn='home()'){return `<div class="row"><button onclick="goBack()">‹ ${screenName==="study"?(deck.length<15?'이전':'단원 선택'):fn==='home()'?'첫 화면':'단원 선택'}</button><b>${title}</b></div>`}
 function setup(m){
  mode=m;go("units");
  show(nav(m===1?'공부 단어카드':'모바일 시험')+`<h1>단원을 골라 봐!</h1>${paused?.mode===m?'<button class="wide go" style="margin:0 0 14px" onclick="resumeSession()">이어서 '+(m===1?'공부하기':paused.showingScore?'결과 보기':'풀기')+' →</button>':''}<div class="row"><p>여러 단원을 함께 고를 수 있어.</p><button id="all"></button></div><div class="grid">${units.map((_,i)=>`<button data-u="${i+1}" aria-label="${i+1}단원">${i+1}</button>`).join('')}</div>${m===2?`<div role="group" aria-label="문제당 제한 시간"><b>문제당 제한 시간</b><div class="row" style="margin:9px 0">${[10,15,20].map(sec=>`<button style="flex:1" data-sec="${sec}" aria-pressed="${limitMs===sec*1000}">${sec}초</button>`).join('')}</div></div>`:''}<button class="wide go" id="begin"></button>`);
@@ -908,7 +906,7 @@ function setup(m){
 }
 let rounds=[];
 function start(list,review=false){
- if(!review){rounds=[];paused=null;go('study')}
+ if(!review){combo=0;rounds=[];paused=null;go('study')}
  deck=mode===2?shuffled(list):list;pos=0;results=[];draw()
 }
 function draw(duration=limitMs,draft="",prior=null){
@@ -918,7 +916,7 @@ function draw(duration=limitMs,draft="",prior=null){
  const top=nav((pos+1)+' / '+deck.length,'setup(mode)')+`<progress value="${pos+1}" max="${deck.length}"></progress>`;
  if(mode===1){
  show(top+soundTools+`<button class="box card" onclick="advance()"><small>UNIT ${w.u}</small><strong lang="en">${w.en}</strong><em>${w.ko}</em><span style="color:#686482;font-size:14px">탭해서 ${last?'처음으로':'다음 카드 보기'} →</span></button><div class="row"><button onclick="pos--;draw()" ${pos?'':'disabled'}>← 이전</button><button class="go" onclick="advance()">${last?'처음부터':'다음 →'}</button></div>`);if(speechOK){refreshSound();pronounce()}return}
- checked=false;
+ usedHint=false;checked=false;
  if(!app.querySelector('#quiz')){
   show(nav('','setup(mode)')+`<div id="clock" role="timer" aria-label="남은 시간"><div class="track"><i></i></div><span></span></div><form id="quiz" class="box"><small></small><strong></strong>
    <div class="answerRow"><input aria-label="영어 답" placeholder="영어로 써 봐" lang="en" enterkeyhint="next" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="none"><button type="button" id="hint" aria-label="힌트로 영어 발음 듣기">🔊 힌트</button></div>
@@ -960,7 +958,7 @@ function draw(duration=limitMs,draft="",prior=null){
  hint.disabled=false;
  hint.onclick=()=>{
   focusAnswer();
-  if(speechOK)pronounce(true);
+  if(speechOK){usedHint=true;pronounce(true);}
   else feedback.textContent='이 브라우저는 음성 힌트를 지원하지 않아.';
  };
  for(const button of [submit,skip,hint]){
@@ -989,6 +987,7 @@ function draw(duration=limitMs,draft="",prior=null){
   answer=cleanAnswer(answer);locked=answer;input.value=answer;
   const status=classify(w,answer),ok=status==="yes",other=status==="other";
   results.push({...w,answer,ok,other,timedOut});
+  if(!prior)record(w,status,usedHint);
   skip.style.visibility=partial.style.visibility='hidden';
   renderAnswer(feedback,results[results.length-1]);
   submit.textContent=last?(results.some(wrongAnswer)?'틀린 문제 다시 풀기 →':'결과 보기'):'다음 문제 →';
@@ -1076,6 +1075,7 @@ function finish(){
  const full=results.length===deck.length;
  const summary=rounds.length?`<div class="review yes"><b>${full&&!wrong.length?'오답 복습을 마쳤어!':'틀린 문제 · '+rounds.length+'차 복습'}</b><br>첫 시험 정답 ${first.filter(r=>r.ok).length} / ${first.length} · △ 같은 뜻 ${totalOther(first)}개 · 복습 ${rounds.length}회</div>`:'';
  show(nav('시험 결과')+summary+`<div class="box"><p>${rounds.length?"이번 복습 · ":""}푼 문제 ${results.length}개 · 남은 문제 ${deck.length-results.length}개</p><strong>정답 ${results.filter(r=>r.ok).length}개</strong><p>△ 같은 뜻 ${totalOther(results)}개 · 오답 ${wrong.length}개</p>${wrong.length?'<button class="go wide" onclick="retry()">오답만 다시 풀기</button>':''}${results.length<deck.length?'<button class="wide" onclick="pos=results.length;draw()">이어서 풀기</button>':''}<button class="wide" onclick="goBack()">새 시험 시작</button></div><h3>${rounds.length?"첫 시험":"시험"} 답안 확인</h3>`);
+ if(full){const msg=document.createElement('div');msg.className='review yes';msg.textContent=rounds.length?'역시 해낼 줄 알았어 우진아!':first.every(r=>r.ok)?'우진이 THE GOAT 👑':'우진아, 오늘도 한 걸음 더!';app.prepend(msg)}
  const list=[first,...rounds.slice(1),results];
  if(!rounds.length)list.pop();
  list.forEach((answers,i)=>{
@@ -1088,7 +1088,7 @@ function finish(){
   })
  })
 }
-history.replaceState({page:"home"},"",location.pathname+location.search);
+</script><script src="world.js"></script><script>history.replaceState({page:"home"},"",location.pathname+location.search);
 home()
 </script>
 </body>

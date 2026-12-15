@@ -1,7 +1,7 @@
 const prefix='woojin-english-';
-const cacheName=prefix+'v1';
+const cacheName=prefix+'world-v1';
 const url=p=>new URL(p,self.registration.scope).href;
-const assets=['index.html','index_Woojin.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'].map(url);
+const assets=['index.html','index_Woojin.html','world.css','world.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'].map(url);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(cacheName);
  await cache.addAll(assets.map(u=>new Request(u,{cache:'reload'})));
