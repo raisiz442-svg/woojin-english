@@ -217,7 +217,7 @@ html:not(.printing) .shell,html:not(.printing) #back,html.printing #learn{displa
 #learn .review{text-align:left;padding:14px;margin:8px 0;border-radius:14px;overflow-wrap:anywhere}
 </style>
 <div id="learn"></div>
-<button id="back" onclick="home()">‹ 첫 화면</button>
+<button id="back" onclick="goBack()">‹ 첫 화면</button>
 
 <div class="shell">
   <header class="sky">
@@ -719,17 +719,103 @@ const app=document.getElementById('learn');
 let mode,deck,pos,results,checked;
 const chosen=new Set([1]);
 const words=units.flatMap((list,i)=>list.map(([en,ko])=>({en,ko,u:i+1})));
-function show(html){app.innerHTML=html;window.scrollTo(0,0)}
+const speechOK = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+let muted=false, currentVoice=null;
+try { muted=localStorage.getItem('woojin.cards.muted')==='yes' } catch {}
+function stopVoice(){
+ if(!currentVoice)return;
+ currentVoice=null;
+ speechSynthesis.cancel();
+}
+window.addEventListener('pagehide',stopVoice);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVoice()});
+function pronounce(){
+ stopVoice();
+ if(muted || !speechOK || mode!==1 || !app.querySelector('.card'))return;
+ const note=app.querySelector('#soundNote');
+ note.textContent='';
+ try {
+  const line=new SpeechSynthesisUtterance(deck[pos].en);
+  currentVoice=line;
+  line.lang='en-US';
+  line.rate=0.88;
+  const voices=speechSynthesis.getVoices();
+  const voice=voices.find(v=>/^en[-_]US$/i.test(v.lang)&&v.localService)||voices.find(v=>/^en[-_]US$/i.test(v.lang));
+  if(voice)line.voice=voice;
+  line.onend=()=>{if(currentVoice===line)currentVoice=null};
+  line.onerror=()=>{
+   if(currentVoice!==line)return;
+   currentVoice=null;
+   note.textContent='소리를 재생하지 못했어. 다시 듣기를 눌러 봐.';
+  };
+  speechSynthesis.speak(line);
+ }catch{
+  currentVoice=null;
+  note.textContent='기기의 영어 음성 설정을 확인해 줘.';
+ }
+}
+function refreshSound(){
+ const toggle=app.querySelector('#mute');
+ toggle.textContent=muted?'🔇 음소거 해제':'🔊 음소거';
+ toggle.setAttribute('aria-pressed',String(muted));
+ app.querySelector('#replay').disabled=muted;
+ app.querySelector('#soundNote').textContent=muted?'자동 읽기가 꺼져 있어.':'';
+}
+function toggleSound(){
+ muted=!muted;
+ try{localStorage.setItem('woojin.cards.muted',muted?'yes':'no')}catch{}
+ refreshSound();
+ if(muted)stopVoice();else pronounce()
+}
+const soundTools=speechOK?`<div class="row" style="margin:8px 0"><button id="replay" onclick="pronounce()">↻ 다시 듣기</button><button id="mute" onclick="toggleSound()"></button></div><p id="soundNote" role="status"></p>`:'<p>이 브라우저에서는 음성 읽기를 지원하지 않아.</p>';
+function show(html){stopVoice();app.innerHTML=html;window.scrollTo(0,0)}
+let screenName='home', paused=null, showingScore=false;
+function go(page){
+ if(page===screenName)return;
+ screenName=page;
+ history.pushState({page,mode},'','#'+page)
+}
+function goBack(){history.back()}
+function pauseSession(){
+ paused={mode,deck,pos,results,rounds,checked,showingScore,selection:[...chosen],
+ draft:app.querySelector('form input')?.value||''}
+}
+function resumeSession(){
+ if(!paused)return;
+ const saved=paused;
+ mode=saved.mode;deck=saved.deck;pos=saved.pos;results=saved.results;rounds=saved.rounds;
+ chosen.clear();saved.selection.forEach(n=>chosen.add(n));
+ go('study');
+ if(saved.showingScore){finish();return}
+ const graded=mode===2&&saved.checked;
+ if(graded)results=results.slice(0,pos);
+ draw();
+ if(mode===2){
+  const input=app.querySelector('form input');
+  input.value=saved.draft;
+  if(graded){if(input.value.trim())input.form.requestSubmit();else app.querySelector('#skip').click()}
+ }
+}
+window.addEventListener('popstate',e=>{
+ if(screenName==='study')pauseSession();
+ const page=e.state?.page||'home';
+ screenName=page;
+ document.documentElement.classList.remove('printing');
+ if(page==='paper')paper();
+ else if(page==='study'&&paused)resumeSession();
+ else if(page==='units')setup(e.state.mode);
+ else home()
+});
 function home(){
  document.documentElement.classList.remove('printing');
  show(`<div class="hero"><svg viewBox="0 0 160 175" aria-hidden="true"><g fill="#ffdc8c"><path d="M33 20l3 10 10 3-10 3-3 10-3-10-10-3 10-3Z"/><circle cx="127" cy="22" r="3"/><circle cx="21" cy="120" r="3"/></g><g transform="rotate(-23 86 89)"><circle cx="86" cy="89" r="44" fill="#ffba76"/><path d="M44 77Q88 97 128 77M49 111Q86 122 123 111" stroke="#f48a66" stroke-width="9" fill="none"/><path d="M44 83C-45 104 216 104 128 83" stroke="#ffeaa8" stroke-width="8" fill="none"/></g><path d="M121 137l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z" fill="white"/></svg><small>BOOK 01　✦</small><h1>우진이의<br>영어 단어장</h1><small>${units.length}개 단원 · ${words.length}개 단어</small></div>
  ${[['▤','시험지 생성','시험지와 정답지 인쇄','paper()',''],['Aa','공부 단어카드','영어와 한글 뜻을 한눈에','setup(1)','background:#d6f6ed;color:#08725b'],['✓','모바일 시험','직접 쓰고 바로 채점하기','setup(2)','background:#ffefd7;color:#995008']].map(([icon,t,d,fn,c])=>`<button class="option" onclick="${fn}"><b style="${c}">${icon}</b><span>${t}<span>${d}</span></span></button>`).join('')}`)
 }
-function paper(){document.documentElement.classList.add('printing');resizePreview();window.scrollTo(0,0)}
-function nav(title,fn='home()'){return `<div class="row"><button onclick="${fn}">‹ ${fn==='home()'?'첫 화면':'단원 선택'}</button><b>${title}</b></div>`}
+function paper(){go("paper");document.documentElement.classList.add('printing');resizePreview();window.scrollTo(0,0)}
+function nav(title,fn='home()'){return `<div class="row"><button onclick="goBack()">‹ ${screenName==="study"?"단원 선택":fn==='home()'?'첫 화면':'단원 선택'}</button><b>${title}</b></div>`}
 function setup(m){
- mode=m;
- show(nav(m===1?'공부 단어카드':'모바일 시험')+`<h1>단원을 골라 봐!</h1><div class="row"><p>여러 단원을 함께 고를 수 있어.</p><button id="all"></button></div><div class="grid">${units.map((_,i)=>`<button data-u="${i+1}" aria-label="${i+1}단원">${i+1}</button>`).join('')}</div><button class="wide go" id="begin"></button>`);
+ mode=m;go("units");
+ show(nav(m===1?'공부 단어카드':'모바일 시험')+`<h1>단원을 골라 봐!</h1>${paused?.mode===m?'<button class="wide go" style="margin:0 0 14px" onclick="resumeSession()">이어서 '+(m===1?'공부하기':paused.showingScore?'결과 보기':'풀기')+' →</button>':''}<div class="row"><p>여러 단원을 함께 고를 수 있어.</p><button id="all"></button></div><div class="grid">${units.map((_,i)=>`<button data-u="${i+1}" aria-label="${i+1}단원">${i+1}</button>`).join('')}</div><button class="wide go" id="begin"></button>`);
  const all=app.querySelector('#all'),begin=app.querySelector('#begin'),buttons=app.querySelectorAll('[data-u]');
  function update(){
  buttons.forEach(b=>b.setAttribute('aria-pressed',chosen.has(+b.dataset.u)));
@@ -742,36 +828,63 @@ function setup(m){
  all.onclick=()=>{if(chosen.size===units.length)chosen.clear();else units.forEach((_,i)=>chosen.add(i+1));update()};
  begin.onclick=()=>start(deck);update()
 }
-function start(list){deck=mode===2?shuffled(list):list;pos=0;results=[];draw()}
+let rounds=[];
+function start(list,review=false){
+ if(!review){rounds=[];paused=null;go('study')}
+ deck=mode===2?shuffled(list):list;pos=0;results=[];draw()
+}
 function draw(){
+ showingScore=false;
  const w=deck[pos],last=pos===deck.length-1;
  const top=nav((pos+1)+' / '+deck.length,'setup(mode)')+`<progress value="${pos+1}" max="${deck.length}"></progress>`;
  if(mode===1){
- show(top+`<button class="box card" onclick="advance()"><small>UNIT ${w.u}</small><strong lang="en">${w.en}</strong><em>${w.ko}</em><span style="color:#686482;font-size:14px">탭해서 ${last?'처음으로':'다음 카드 보기'} →</span></button><div class="row"><button onclick="pos--;draw()" ${pos?'':'disabled'}>← 이전</button><button class="go" onclick="advance()">${last?'처음부터':'다음 →'}</button></div>`);return}
+ show(top+soundTools+`<button class="box card" onclick="advance()"><small>UNIT ${w.u}</small><strong lang="en">${w.en}</strong><em>${w.ko}</em><span style="color:#686482;font-size:14px">탭해서 ${last?'처음으로':'다음 카드 보기'} →</span></button><div class="row"><button onclick="pos--;draw()" ${pos?'':'disabled'}>← 이전</button><button class="go" onclick="advance()">${last?'처음부터':'다음 →'}</button></div>`);if(speechOK){refreshSound();pronounce()}return}
  checked=false;
- show(top+`<form class="box"><small>UNIT ${w.u}</small><strong>${w.ko}</strong><input aria-label="영어 답" placeholder="영어로 써 봐" lang="en" enterkeyhint="done" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="none"><div aria-live="polite" id="feedback"></div><button class="wide go">정답 확인</button><button class="wide" type="button" id="skip">모르겠어요</button></form>${results.length?'<button class="wide" onclick="finish()">여기까지 결과 보기</button>':''}`);
+ const banner=rounds.length?`<div class="review no"><b>틀린 문제 · ${rounds.length}차 복습</b><br>다시 한번 영어로 써 봐!</div>`:'';
+ show(top+banner+`<form class="box"><small>UNIT ${w.u}</small><strong>${w.ko}</strong><input aria-label="영어 답" placeholder="영어로 써 봐" lang="en" enterkeyhint="done" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="none"><div aria-live="polite" id="feedback"></div><button class="wide go">정답 확인</button><button class="wide" type="button" id="skip">모르겠어요</button></form>${results.length?'<button class="wide" onclick="finish()">여기까지 결과 보기</button>':''}`);
  const form=app.querySelector('form'),input=form.querySelector('input'),skip=form.querySelector('#skip');
- form.onsubmit=e=>{e.preventDefault();if(checked){last?finish():advance()}else if(input.value.trim())grade(input.value.trim());else input.focus()};
+ form.onsubmit=e=>{e.preventDefault();if(checked){last?completeRound():advance()}else if(input.value.trim())grade(input.value.trim());else input.focus()};
  skip.onclick=()=>grade('');
  function grade(answer){
- checked=true;
- const ok=!!answer&&norm(answer)===norm(w.en);
- results.push({...w,answer,ok});input.readOnly=true;skip.hidden=true;
- const feedback=form.querySelector('#feedback');
- feedback.className='review '+(ok?'yes':'no');feedback.textContent=(ok?'✓ 정답! ':'✕ 정답은 ')+w.en;
- form.querySelector('button').textContent=last?'결과 보기':'다음 문제 →';
- form.querySelector('button').focus()
+  const partial=app.querySelector('form + button');
+  if(partial)partial.hidden=true;
+  checked=true;
+  const ok=!!answer&&norm(answer)===norm(w.en);
+  results.push({...w,answer,ok});input.readOnly=true;skip.hidden=true;skip.style.display='none';
+  const feedback=form.querySelector('#feedback');
+  feedback.className='review '+(ok?'yes':'no');feedback.textContent=(ok?'✓ 정답! ':'✕ 정답은 ')+w.en;
+  form.querySelector('button').textContent=last?(results.some(r=>!r.ok)?'틀린 문제 다시 풀기 →':'결과 보기'):'다음 문제 →';
+  form.querySelector('button').focus()
  }
  input.focus()
 }
 function norm(s){return s.normalize('NFKC').trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ')}
 function advance(){pos=(pos+1)%deck.length;draw()}
-function retry(){start(results.filter(r=>!r.ok))}
-function finish(){
- const wrong=results.filter(r=>!r.ok);
- show(nav('시험 결과')+`<div class="box"><p>푼 문제 ${results.length}개 · 남은 문제 ${deck.length-results.length}개</p><strong>정답 ${results.length-wrong.length}개</strong><p>오답 ${wrong.length}개</p>${wrong.length?'<button class="go wide" onclick="retry()">오답만 다시 풀기</button>':''}${results.length<deck.length?'<button class="wide" onclick="pos=results.length;draw()">이어서 풀기</button>':''}<button class="wide" onclick="setup(2)">새 시험 시작</button></div><h3>답안 확인</h3>`);
- results.forEach(r=>{const item=document.createElement('div');item.className='review '+(r.ok?'yes':'no');item.style.whiteSpace='pre-line';item.textContent=(r.ok?'✓ 정답':'✕ 오답')+' · '+r.ko+'\n내 답  '+(r.answer||'미응답')+(r.ok?'':'\n정답  '+r.en);app.append(item)})
+function retry(){
+ const missed=results.filter(r=>!r.ok);
+ if(!missed.length)return;
+ rounds.push(results);
+ start(missed,true)
 }
+function completeRound(){
+ if(results.some(r=>!r.ok)) retry();
+ else finish()
+}
+function finish(){
+ showingScore=true;
+ const wrong=results.filter(r=>!r.ok);
+ const first=rounds[0]||results;
+ const full=results.length===deck.length;
+ const summary=rounds.length?`<div class="review yes"><b>${full&&!wrong.length?'틀린 문제를 모두 맞혔어!':'틀린 문제 · '+rounds.length+'차 복습'}</b><br>첫 시험 정답 ${first.filter(r=>r.ok).length} / ${first.length} · 복습 ${rounds.length}회</div>`:'';
+ show(nav('시험 결과')+summary+`<div class="box"><p>${rounds.length?"이번 복습 · ":""}푼 문제 ${results.length}개 · 남은 문제 ${deck.length-results.length}개</p><strong>정답 ${results.length-wrong.length}개</strong><p>오답 ${wrong.length}개</p>${wrong.length?'<button class="go wide" onclick="retry()">오답만 다시 풀기</button>':''}${results.length<deck.length?'<button class="wide" onclick="pos=results.length;draw()">이어서 풀기</button>':''}<button class="wide" onclick="goBack()">새 시험 시작</button></div><h3>${rounds.length?"첫 시험":"시험"} 답안 확인</h3>`);
+ const list=[first,...rounds.slice(1),results];
+ if(!rounds.length)list.pop();
+ list.forEach((answers,i)=>{
+  if(i){const title=document.createElement('h3');title.textContent=i+'차 복습 답안';app.append(title)}
+  answers.forEach(r=>{const item=document.createElement('div');item.className='review '+(r.ok?'yes':'no');item.style.whiteSpace='pre-line';item.textContent=(r.ok?'✓ 정답':'✕ 오답')+' · '+r.ko+'\n내 답  '+(r.answer||'미응답')+(r.ok?'':'\n정답  '+r.en);app.append(item)})
+ })
+}
+history.replaceState({page:"home"},"",location.pathname+location.search);
 home()
 </script>
 </body>
