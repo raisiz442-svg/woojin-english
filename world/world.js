@@ -338,7 +338,7 @@ let logoHold;
 document.addEventListener('pointerdown',e=>{
  clearTimeout(logoHold);
  if(e.target.closest('.logo')&&screenName==='home'){
-  logoHold=setTimeout(()=>{if(screenName==='home')resetRabbit()},3000)
+  logoHold=setTimeout(()=>{if(screenName==='home')resetRabbit()},7000)
  }
 });
 for(const event of ['pointerup','pointercancel','scroll'])window.addEventListener(event,()=>clearTimeout(logoHold));
