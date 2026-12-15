@@ -118,18 +118,27 @@ function titles(){return ['영어 탐험가',...(data.best>=5?['콤보 달인']:
 function lobby(){
  taps=0;
  const d=data.days[day()]||{n:0,solo:0,fix:0};
- const missions=[['문제 10개 도전',d.n,10],['힌트 없이 5개 정답',d.solo,5],['오답 1개 정복',d.fix,1]];
+ const done=Math.min(10,d.n);
  const gift=birthday()&&data.gift.slice(0,4)!==day().slice(0,4);
  if(gift){data.gift=day();data.coins+=1021;if(!data.owned.includes(4))data.owned.push(4);data.wear=4;save()}
- world(`<div class="flex"><div class="logo"><b>WOOJIN</b> WORLD</div><div class="pills"><span>🔥 ${streak()}</span><span>🪙 ${data.coins}</span>${btn('⚙','view(\'family\')','gear')}</div></div>
+ world(`<div class="flex"><div class="logo"><b>WOOJIN</b> WORLD</div><div class="pills"><span>🔥 ${streak()}</span><span>🪙 ${data.coins}</span></div></div>
  ${quiet?panel('저장 공간을 확인해 줘. 기록이 저장되지 않을 수 있어.'):''}
  <div class="skybox">${scenery}<div class="speech" id="say">${birthday()?'우진아, 생일 축하해! 🎂':'우진아! 오늘도 달려보자!'}</div>
  ${btn(rabbit(),'poke()','pet')}<div class="player"><div class="flex"><b>Lv. ${level()}　우진이 <small> · ${esc(titles().includes(data.title)?data.title:titles()[0])}</small></b><small>${data.xp%100} / 100 XP</small></div><div class="track2"><i style="width:${data.xp%100}%"></i></div></div></div>
  ${birthday()?panel('🎉 생일 한정 모자와 1,021코인 지급 완료!<p>'+esc(data.letter||'우진아, 사랑해! 오늘은 네가 주인공이야.')+'</p>'):''}
  <div class="tiles">${btn('▶　모바일 시험 시작','setup(2)','gold primaryTile')}
- ${[['📚','단어카드','setup(1)'],['👾','보스 배틀',"view('battle')"],['📕','오답노트 '+weak().length,"view('errors')"],['📝','시험지 생성','paper()'],['🏆','기록 · 업적',"view('stats')"],['🎁','가족 보상',"view('rewards')"],['🐰','우진토끼 상점',"view('shop')"],['⚙️','부모님 설정',"view('family')"]].map(([icon,name,fn])=>btn('<span>'+icon+'</span>'+name,fn)).join('')}</div>
- ${panel('<div class="flex"><b>오늘의 미션</b><small>마스터 '+learned()+' / 240</small></div>'+missions.map(([name,n,m])=>'<div class="flex"><p>'+name+'</p><b class="sun">'+(n>=m?'✓':n+' / '+m)+'</b></div>').join(''))}
+ ${[['📚','단어카드','setup(1)'],['👾','보스 배틀',"view('battle')"],['📕','오답노트 '+weak().length,"view('errors')"],['📝','시험지 생성','paper()'],['🏆','기록 · 업적',"view('stats')"],['🎁','가족 보상',"view('rewards')"],['🐰','우진토끼 상점',"view('shop')"],['🎯',done===10?'오늘 미션 완료 ✓':'남은 '+(10-done)+'문제 풀기','dailyQuiz()']].map(([icon,name,fn])=>btn('<span>'+icon+'</span>'+name,fn)).join('')}</div>
+ ${panel(`<div class="flex"><b>오늘의 미션</b><small>${done} / 10문제</small></div><div class="track2"><i style="width:${done*10}%"></i></div><p>${done===10?'✓ 우진아, 오늘 목표 달성! 이제 쉬어도 좋아.':'오늘은 10문제만! '+(10-done)+'문제 남았어.'}</p>`)}
  <section id="installPanel"></section>`);installPanel();if(gift)celebrate()
+}
+function dailyQuiz(){
+ const n=10-(data.days[day()]?.n||0);
+ if(n<=0){flash('오늘 목표를 모두 달성했어!');return}
+ const retryList=weak().slice(0,n);
+ const pool=shuffled(words.filter(w=>!retryList.includes(w)&&!mastered(w)));
+ const list=[...retryList,...pool];
+ mode=2;
+ start([...list,...shuffled(words.filter(w=>!list.includes(w)))].slice(0,n))
 }
 function celebrate(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -153,7 +162,7 @@ function report(){
  const first=date.getDay(),count=new Date(date.getFullYear(),date.getMonth()+1,0).getDate();
  const total=Object.values(data.days).reduce((v,d)=>[v[0]+d.n,v[1]+d.right],[0,0]);
  const rank=['브론즈','실버','골드','다이아','마스터','레전드'][[30,60,120,180,240].filter(n=>learned()>=n).length];
- return panel(`<h3>🏅 ${rank} · ${learned()} / 240 마스터</h3><p>총 ${total[0]}문제 · 정답 ${total[1]}개 · 최고 ${data.best}연속 정답</p>
+ return panel(`<h3>🏅 ${rank} · 누적 마스터 ${learned()} / 240</h3><p>총 ${total[0]}문제 · 정답 ${total[1]}개 · 최고 ${data.best}연속 정답</p>
  <p>출석 ${Object.keys(data.days).length}일 · 현재 ${streak()}일 연속 · 보스 ${data.boss}회 격파</p>
  <p>정답은 10 XP와 3코인, 힌트 정답은 3 XP와 1코인. 오답 이후 다른 3일에 힌트 없이 맞히면 마스터!</p>`)+
  panel(`<div class="flex">${btn('‹','month--;redraw()')}<b>${date.getFullYear()}년 ${date.getMonth()+1}월</b>${btn('›','month=Math.min(0,month+1);redraw()')}</div>
@@ -217,7 +226,7 @@ function rewards(){
 function requestGift(i){
  const msg=i===5?document.querySelector('#wish').value.trim():'사용 요청';
  if(!msg)return flash('부탁을 적어 줘!');
- data.requests[i]=msg;save();redraw();flash('부모님 설정에서 함께 확인해 줘.')
+ data.requests[i]=msg;save();redraw();flash('우진아, 엄마 아빠에게 알려 줘!')
 }
 function approve(i){
  if(!confirm(data.names[i]+' 사용을 승인할까요?'))return;
@@ -275,3 +284,11 @@ async function restore(file){
   save();redraw();flash('불러오기 완료!')
  }catch{flash('파일을 확인해 주세요.')}
 }
+
+// A separate entry point, not authentication.
+if(location.hash==='#parent'){
+ window.addEventListener('DOMContentLoaded',()=>view('family'),{once:true})
+}
+window.addEventListener('hashchange',()=>{
+ if(location.hash==='#parent')location.reload()
+});

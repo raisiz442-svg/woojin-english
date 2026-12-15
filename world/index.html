@@ -882,7 +882,7 @@ function home(){
  lobby()
 }
 function paper(){document.documentElement.classList.remove("ww");go("paper");document.documentElement.classList.add('printing');resizePreview();window.scrollTo(0,0)}
-function nav(title,fn='home()'){return `<div class="row"><button onclick="goBack()">‹ ${screenName==="study"?"단원 선택":fn==='home()'?'첫 화면':'단원 선택'}</button><b>${title}</b></div>`}
+function nav(title,fn='home()'){return `<div class="row"><button onclick="goBack()">‹ ${screenName==="study"?(deck.length<15?'이전':'단원 선택'):fn==='home()'?'첫 화면':'단원 선택'}</button><b>${title}</b></div>`}
 function setup(m){
  mode=m;go("units");
  show(nav(m===1?'공부 단어카드':'모바일 시험')+`<h1>단원을 골라 봐!</h1>${paused?.mode===m?'<button class="wide go" style="margin:0 0 14px" onclick="resumeSession()">이어서 '+(m===1?'공부하기':paused.showingScore?'결과 보기':'풀기')+' →</button>':''}<div class="row"><p>여러 단원을 함께 고를 수 있어.</p><button id="all"></button></div><div class="grid">${units.map((_,i)=>`<button data-u="${i+1}" aria-label="${i+1}단원">${i+1}</button>`).join('')}</div>${m===2?`<div role="group" aria-label="문제당 제한 시간"><b>문제당 제한 시간</b><div class="row" style="margin:9px 0">${[10,15,20].map(sec=>`<button style="flex:1" data-sec="${sec}" aria-pressed="${limitMs===sec*1000}">${sec}초</button>`).join('')}</div></div>`:''}<button class="wide go" id="begin"></button>`);
