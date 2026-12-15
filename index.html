@@ -214,6 +214,24 @@ html:not(.printing) .shell,html:not(.printing) #back,html.printing #learn{displa
 #learn .wide{width:100%;margin-top:10px}
 #learn .yes{color:#086952;background:#e1faf1}
 #learn .no{color:#a73026;background:#ffede7}
+#learn #quiz{margin:6px 0;padding:12px 14px}
+#learn #quiz strong{display:grid;align-items:center;font-size:clamp(21px,6vw,27px);min-height:2.5em;margin:4px 0}
+#learn .answerRow{display:flex;gap:8px;align-items:stretch}
+#learn #quiz #hint{margin:0;white-space:nowrap;padding:0 11px;color:#4834a7;background:#ede9ff;border-color:#d3cafb}
+#learn #clock{display:flex;align-items:center;gap:8px;margin:5px 0 8px;color:#5143ba;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+#clock .track{flex:1;height:10px;background:#deddef;border-radius:9px;overflow:hidden}
+#clock i{display:block;height:100%;background:currentColor;transform-origin:left}
+#learn #clock.urgent{color:#ba2823}
+#clock span{min-width:4ch;text-align:right}
+#learn #quiz input{min-width:0;flex:1;margin:0;padding:10px}
+#learn #feedback{min-height:3em;display:grid;place-items:center;border-radius:12px;font-weight:bold;margin-top:5px;line-height:1.3}
+#learn #feedback{display:block;white-space:pre-line;line-height:1.45;padding:2px 4px;min-height:calc(3.6em + 4px);color:#302e48}
+#learn #feedback.yes{line-height:3}
+#learn .other,#learn #feedback.other{background:#fff0b5;color:#765000}
+#learn mark{color:#bd001c;background:#ffe2e5;text-decoration:underline;font-weight:900}
+#learn .review.no{color:#302e48}
+#learn #quiz button{margin-top:5px}
+#learn #quiz input:focus{outline:2px solid #5840c7;outline-offset:0}
 #learn .review{text-align:left;padding:14px;margin:8px 0;border-radius:14px;overflow-wrap:anywhere}
 </style>
 <div id="learn"></div>
@@ -729,10 +747,11 @@ function stopVoice(){
 }
 window.addEventListener('pagehide',stopVoice);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVoice()});
-function pronounce(){
+function pronounce(hint=false){
  stopVoice();
- if(muted || !speechOK || mode!==1 || !app.querySelector('.card'))return;
- const note=app.querySelector('#soundNote');
+ if(!speechOK)return;
+ if(hint ? mode!==2 || checked : muted || mode!==1 || !app.querySelector('.card'))return;
+ const note=app.querySelector(hint?'#feedback':'#soundNote');
  note.textContent='';
  try {
   const line=new SpeechSynthesisUtterance(deck[pos].en);
@@ -746,7 +765,7 @@ function pronounce(){
   line.onerror=()=>{
    if(currentVoice!==line)return;
    currentVoice=null;
-   note.textContent='소리를 재생하지 못했어. 다시 듣기를 눌러 봐.';
+   note.textContent=hint?'힌트를 재생하지 못했어. 다시 눌러 봐.':'소리를 재생하지 못했어. 다시 듣기를 눌러 봐.';
   };
   speechSynthesis.speak(line);
  }catch{
@@ -768,7 +787,15 @@ function toggleSound(){
  if(muted)stopVoice();else pronounce()
 }
 const soundTools=speechOK?`<div class="row" style="margin:8px 0"><button id="replay" onclick="pronounce()">↻ 다시 듣기</button><button id="mute" onclick="toggleSound()"></button></div><p id="soundNote" role="status"></p>`:'<p>이 브라우저에서는 음성 읽기를 지원하지 않아.</p>';
-function show(html){stopVoice();app.innerHTML=html;window.scrollTo(0,0)}
+let limitMs=15000;
+let ticker=null,deadline=0,remaining=limitMs;
+function stopClock(){
+ if(ticker!==null){
+  remaining=Math.max(0,deadline-performance.now());
+  clearInterval(ticker);ticker=null;
+ }
+}
+function show(html){stopClock();stopVoice();app.innerHTML=html;window.scrollTo(0,0)}
 let screenName='home', paused=null, showingScore=false;
 function go(page){
  if(page===screenName)return;
@@ -777,24 +804,21 @@ function go(page){
 }
 function goBack(){history.back()}
 function pauseSession(){
- paused={mode,deck,pos,results,rounds,checked,showingScore,selection:[...chosen],
+ stopClock();
+ paused={limitMs,remaining,mode,deck,pos,results,rounds,checked,showingScore,selection:[...chosen],
  draft:app.querySelector('form input')?.value||''}
 }
 function resumeSession(){
  if(!paused)return;
  const saved=paused;
- mode=saved.mode;deck=saved.deck;pos=saved.pos;results=saved.results;rounds=saved.rounds;
+ limitMs=saved.limitMs;mode=saved.mode;deck=saved.deck;pos=saved.pos;results=saved.results;rounds=saved.rounds;
  chosen.clear();saved.selection.forEach(n=>chosen.add(n));
  go('study');
  if(saved.showingScore){finish();return}
  const graded=mode===2&&saved.checked;
+ const prior=graded?results[pos]:null;
  if(graded)results=results.slice(0,pos);
- draw();
- if(mode===2){
-  const input=app.querySelector('form input');
-  input.value=saved.draft;
-  if(graded){if(input.value.trim())input.form.requestSubmit();else app.querySelector('#skip').click()}
- }
+ draw(saved.remaining,saved.draft,prior);
 }
 window.addEventListener('popstate',e=>{
  if(screenName==='study')pauseSession();
@@ -815,17 +839,23 @@ function paper(){go("paper");document.documentElement.classList.add('printing');
 function nav(title,fn='home()'){return `<div class="row"><button onclick="goBack()">‹ ${screenName==="study"?"단원 선택":fn==='home()'?'첫 화면':'단원 선택'}</button><b>${title}</b></div>`}
 function setup(m){
  mode=m;go("units");
- show(nav(m===1?'공부 단어카드':'모바일 시험')+`<h1>단원을 골라 봐!</h1>${paused?.mode===m?'<button class="wide go" style="margin:0 0 14px" onclick="resumeSession()">이어서 '+(m===1?'공부하기':paused.showingScore?'결과 보기':'풀기')+' →</button>':''}<div class="row"><p>여러 단원을 함께 고를 수 있어.</p><button id="all"></button></div><div class="grid">${units.map((_,i)=>`<button data-u="${i+1}" aria-label="${i+1}단원">${i+1}</button>`).join('')}</div><button class="wide go" id="begin"></button>`);
+ show(nav(m===1?'공부 단어카드':'모바일 시험')+`<h1>단원을 골라 봐!</h1>${paused?.mode===m?'<button class="wide go" style="margin:0 0 14px" onclick="resumeSession()">이어서 '+(m===1?'공부하기':paused.showingScore?'결과 보기':'풀기')+' →</button>':''}<div class="row"><p>여러 단원을 함께 고를 수 있어.</p><button id="all"></button></div><div class="grid">${units.map((_,i)=>`<button data-u="${i+1}" aria-label="${i+1}단원">${i+1}</button>`).join('')}</div>${m===2?`<div role="group" aria-label="문제당 제한 시간"><b>문제당 제한 시간</b><div class="row" style="margin:9px 0">${[10,15,20].map(sec=>`<button style="flex:1" data-sec="${sec}" aria-pressed="${limitMs===sec*1000}">${sec}초</button>`).join('')}</div></div>`:''}<button class="wide go" id="begin"></button>`);
  const all=app.querySelector('#all'),begin=app.querySelector('#begin'),buttons=app.querySelectorAll('[data-u]');
  function update(){
  buttons.forEach(b=>b.setAttribute('aria-pressed',chosen.has(+b.dataset.u)));
  all.textContent=chosen.size===units.length?'전체 해제':'전체 선택';
  deck=words.filter(w=>chosen.has(w.u));
  begin.disabled=!deck.length;
- begin.textContent=deck.length?(mode===1?deck.length+'장 공부하기':deck.length+'문제 시작하기'):'단원을 선택해 줘';
+ begin.textContent=deck.length?(mode===1?deck.length+'장 공부하기':deck.length+'문제 시작 · 문제당 '+limitMs/1000+'초'):'단원을 선택해 줘';
  }
  buttons.forEach(b=>b.onclick=()=>{let n=+b.dataset.u;chosen.has(n)?chosen.delete(n):chosen.add(n);update()});
  all.onclick=()=>{if(chosen.size===units.length)chosen.clear();else units.forEach((_,i)=>chosen.add(i+1));update()};
+ const times=app.querySelectorAll('[data-sec]');
+ times.forEach(button=>button.onclick=()=>{
+  limitMs=Number(button.dataset.sec)*1000;
+  times.forEach(t=>t.setAttribute('aria-pressed',t===button));
+  update()
+ });
  begin.onclick=()=>start(deck);update()
 }
 let rounds=[];
@@ -833,55 +863,181 @@ function start(list,review=false){
  if(!review){rounds=[];paused=null;go('study')}
  deck=mode===2?shuffled(list):list;pos=0;results=[];draw()
 }
-function draw(){
+function draw(duration=limitMs,draft="",prior=null){
+ stopClock();
  showingScore=false;
  const w=deck[pos],last=pos===deck.length-1;
  const top=nav((pos+1)+' / '+deck.length,'setup(mode)')+`<progress value="${pos+1}" max="${deck.length}"></progress>`;
  if(mode===1){
  show(top+soundTools+`<button class="box card" onclick="advance()"><small>UNIT ${w.u}</small><strong lang="en">${w.en}</strong><em>${w.ko}</em><span style="color:#686482;font-size:14px">탭해서 ${last?'처음으로':'다음 카드 보기'} →</span></button><div class="row"><button onclick="pos--;draw()" ${pos?'':'disabled'}>← 이전</button><button class="go" onclick="advance()">${last?'처음부터':'다음 →'}</button></div>`);if(speechOK){refreshSound();pronounce()}return}
  checked=false;
- const banner=rounds.length?`<div class="review no"><b>틀린 문제 · ${rounds.length}차 복습</b><br>다시 한번 영어로 써 봐!</div>`:'';
- show(top+banner+`<form class="box"><small>UNIT ${w.u}</small><strong>${w.ko}</strong><input aria-label="영어 답" placeholder="영어로 써 봐" lang="en" enterkeyhint="done" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="none"><div aria-live="polite" id="feedback"></div><button class="wide go">정답 확인</button><button class="wide" type="button" id="skip">모르겠어요</button></form>${results.length?'<button class="wide" onclick="finish()">여기까지 결과 보기</button>':''}`);
- const form=app.querySelector('form'),input=form.querySelector('input'),skip=form.querySelector('#skip');
- form.onsubmit=e=>{e.preventDefault();if(checked){last?completeRound():advance()}else if(input.value.trim())grade(input.value.trim());else input.focus()};
- skip.onclick=()=>grade('');
- function grade(answer){
-  const partial=app.querySelector('form + button');
-  if(partial)partial.hidden=true;
-  checked=true;
-  const ok=!!answer&&norm(answer)===norm(w.en);
-  results.push({...w,answer,ok});input.readOnly=true;skip.hidden=true;skip.style.display='none';
-  const feedback=form.querySelector('#feedback');
-  feedback.className='review '+(ok?'yes':'no');feedback.textContent=(ok?'✓ 정답! ':'✕ 정답은 ')+w.en;
-  form.querySelector('button').textContent=last?(results.some(r=>!r.ok)?'틀린 문제 다시 풀기 →':'결과 보기'):'다음 문제 →';
-  form.querySelector('button').focus()
+ if(!app.querySelector('#quiz')){
+  show(nav('','setup(mode)')+`<div id="clock" role="timer" aria-label="남은 시간"><div class="track"><i></i></div><span></span></div><form id="quiz" class="box"><small></small><strong></strong>
+   <div class="answerRow"><input aria-label="영어 답" placeholder="영어로 써 봐" lang="en" enterkeyhint="next" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="none"><button type="button" id="hint" aria-label="힌트로 영어 발음 듣기">🔊 힌트</button></div>
+   <div aria-live="polite" id="feedback"></div>
+   <button class="wide go" type="submit">정답 확인</button>
+   <button class="wide" type="button" id="skip">모르겠어요</button>
+   </form><button id="partial" class="wide" onclick="finish()">여기까지 결과 보기</button>`);
  }
- input.focus()
+ const form=app.querySelector('#quiz'),input=form.querySelector('input'),skip=form.querySelector('#skip');
+ const submit=form.querySelector('[type=submit]'), feedback=form.querySelector('#feedback'),partial=app.querySelector('#partial');
+ app.querySelector('.row b').textContent=(pos+1)+' / '+deck.length;
+ const clock=app.querySelector('#clock');
+ const bar=clock.querySelector('i'),seconds=clock.querySelector('span');
+ function paint(ms){
+  const n=Math.ceil(ms/1000);
+  seconds.textContent=n+'초';
+  bar.style.transform='scaleX('+ms/limitMs+')';
+  clock.classList.toggle('urgent',n<=3);
+ }
+ function tick(){
+  const left=Math.max(0,deadline-performance.now());
+  paint(left);
+  if(!left)grade(input.value.trim(),true);
+ }
+ const label=form.querySelector('small');
+ label.textContent=(rounds.length?'틀린 문제 · '+rounds.length+'차 복습  /  ':'')+'UNIT '+w.u;
+ label.style.color=rounds.length?'#a73026':'#514598';
+ form.querySelector('strong').textContent=w.ko;
+ input.value=draft;
+ feedback.textContent='';feedback.className='';
+ submit.textContent='정답 확인';
+ skip.style.visibility='visible';
+ partial.style.visibility=results.length?'visible':'hidden';
+ function focusAnswer(){
+  if(document.activeElement!==input)input.focus({preventScroll:true});
+ }
+ stopVoice();
+ const hint=form.querySelector('#hint');
+ hint.disabled=false;
+ hint.onclick=()=>{
+  focusAnswer();
+  if(speechOK)pronounce(true);
+  else feedback.textContent='이 브라우저는 음성 힌트를 지원하지 않아.';
+ };
+ for(const button of [submit,skip,hint]){
+  button.onpointerdown=button.onmousedown=e=>{
+   if(document.activeElement===input)e.preventDefault();
+  };
+ }
+ let locked='';
+ input.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();if(!e.repeat)form.requestSubmit()}};
+ input.onbeforeinput=e=>{if(checked)e.preventDefault()};
+ input.oninput=()=>{if(checked)input.value=locked};
+ form.onsubmit=e=>{
+  e.preventDefault();
+  if(checked){last?completeRound():advance();return}
+  if(cleanAnswer(input.value))grade(input.value);
+  else focusAnswer();
+ };
+ skip.onclick=()=>grade('');
+ function grade(answer,timedOut=false){
+  if(checked)return;
+  stopClock();
+  paint(remaining);
+  if(timedOut)seconds.textContent=answer?'0초 · 자동 채점':'0초 · 시간 초과';
+  stopVoice();hint.disabled=true;
+  checked=true;
+  answer=cleanAnswer(answer);locked=answer;input.value=answer;
+  const status=classify(w,answer),ok=status==="yes",other=status==="other";
+  results.push({...w,answer,ok,other,timedOut});
+  skip.style.visibility=partial.style.visibility='hidden';
+  renderAnswer(feedback,results[results.length-1]);
+  submit.textContent=last?(results.some(wrongAnswer)?'틀린 문제 다시 풀기 →':'결과 보기'):'다음 문제 →';
+  if(!timedOut)focusAnswer();
+ }
+ remaining=duration;
+ if(prior){grade(prior.answer,prior.timedOut);return}
+ focusAnswer();
+ deadline=performance.now()+duration;
+ ticker=setInterval(tick,50);
+ tick();
 }
-function norm(s){return s.normalize('NFKC').trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ')}
+function senses(ko){return ko.split(',').map(k=>k.trim())}
+function classify(w,answer){
+ const key=norm(answer);
+ if(key===norm(w.en))return 'yes';
+ const meanings=senses(w.ko);
+ return key&&words.some(v=>norm(v.en)===key&&senses(v.ko).some(k=>meanings.includes(k)))?'other':'no';
+}
+// Align the submitted spelling and target, allowing adjacent transpositions.
+function spellLines(answer,target){
+ const a=Array.from(cleanAnswer(answer)).slice(0,100);
+ const b=Array.from(target);
+ const eq=(i,j)=>a[i].toLowerCase().replace(/[’‘]/g,"'")===b[j].toLowerCase().replace(/[’‘]/g,"'");
+ const swap=(i,j)=>i>=2&&j>=2&&eq(i-1,j-2)&&eq(i-2,j-1);
+ const d=Array.from({length:a.length+1},(_,i)=>Array.from({length:b.length+1},(_,j)=>i+j));
+ for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){
+  d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+Number(!eq(i-1,j-1)),swap(i,j)?d[i-2][j-2]+1:Infinity);
+ }
+ const mine=document.createElement('span'),goal=document.createElement('span');
+ function add(line,c,bad){
+  if(!bad){line.prepend(c);return}
+  const mark=document.createElement('mark');
+  mark.textContent=c===' '?'␣':c;
+  line.prepend(mark);
+ }
+ let i=a.length,j=b.length;
+ while(i||j){
+  if(i&&j&&eq(i-1,j-1)){add(mine,a[--i]);add(goal,b[--j]);continue}
+  if(swap(i,j)&&d[i][j]===d[i-2][j-2]+1){
+   for(let n=0;n<2;n++){add(mine,a[--i],true);add(goal,b[--j],true)}
+  }else if(i&&j&&d[i][j]===d[i-1][j-1]+1){
+   add(mine,a[--i],true);add(goal,b[--j],true)
+  }else if(i&&d[i][j]===d[i-1][j]+1)add(mine,a[--i],true);
+  else{add(mine,'_',true);add(goal,b[--j],true)}
+ }
+ return [mine,goal]
+}
+function renderAnswer(el,r,review=false){
+ const status=r.other?'other':r.ok?'yes':'no';
+ el.className=(review?'review ':'')+status;
+ el.replaceChildren();
+ const label=r.other?'△ 같은 뜻':r.ok?'✓ 정답':'✕ 오답';
+ if(review)el.append(label+' · '+r.ko+'\n');
+ if(r.other)el.append((review?'내 답':'△ 같은 뜻')+'  '+r.answer+'\n이번 단어  '+r.en);
+ else if(r.ok)el.append((review?'내 답  ':'✓ 정답! ')+r.answer);
+ else if(!r.answer)el.append((r.timedOut?'시간 초과':'미응답')+' · 정답은 '+r.en);
+ else{
+  const [mine,goal]=spellLines(r.answer,r.en);
+  el.append('✕ 내 답  ',mine,'\n정답은  ',goal);
+ }
+}
+const wrongAnswer=r=>!r.ok&&!r.other;
+const totalOther=list=>list.filter(r=>r.other).length;
+// Strip invisible formatting from English answers without deleting real word boundaries.
+function cleanAnswer(s){
+ return s.normalize('NFKC').replace(/\p{Default_Ignorable_Code_Point}/gu,'').trim().replace(/\s+/g,' ')
+}
+function norm(s){return cleanAnswer(s).toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ')}
 function advance(){pos=(pos+1)%deck.length;draw()}
 function retry(){
- const missed=results.filter(r=>!r.ok);
+ const missed=results.filter(wrongAnswer);
  if(!missed.length)return;
  rounds.push(results);
  start(missed,true)
 }
 function completeRound(){
- if(results.some(r=>!r.ok)) retry();
+ if(results.some(wrongAnswer)) retry();
  else finish()
 }
 function finish(){
  showingScore=true;
- const wrong=results.filter(r=>!r.ok);
+ const wrong=results.filter(wrongAnswer);
  const first=rounds[0]||results;
  const full=results.length===deck.length;
- const summary=rounds.length?`<div class="review yes"><b>${full&&!wrong.length?'틀린 문제를 모두 맞혔어!':'틀린 문제 · '+rounds.length+'차 복습'}</b><br>첫 시험 정답 ${first.filter(r=>r.ok).length} / ${first.length} · 복습 ${rounds.length}회</div>`:'';
- show(nav('시험 결과')+summary+`<div class="box"><p>${rounds.length?"이번 복습 · ":""}푼 문제 ${results.length}개 · 남은 문제 ${deck.length-results.length}개</p><strong>정답 ${results.length-wrong.length}개</strong><p>오답 ${wrong.length}개</p>${wrong.length?'<button class="go wide" onclick="retry()">오답만 다시 풀기</button>':''}${results.length<deck.length?'<button class="wide" onclick="pos=results.length;draw()">이어서 풀기</button>':''}<button class="wide" onclick="goBack()">새 시험 시작</button></div><h3>${rounds.length?"첫 시험":"시험"} 답안 확인</h3>`);
+ const summary=rounds.length?`<div class="review yes"><b>${full&&!wrong.length?'오답 복습을 마쳤어!':'틀린 문제 · '+rounds.length+'차 복습'}</b><br>첫 시험 정답 ${first.filter(r=>r.ok).length} / ${first.length} · △ 같은 뜻 ${totalOther(first)}개 · 복습 ${rounds.length}회</div>`:'';
+ show(nav('시험 결과')+summary+`<div class="box"><p>${rounds.length?"이번 복습 · ":""}푼 문제 ${results.length}개 · 남은 문제 ${deck.length-results.length}개</p><strong>정답 ${results.filter(r=>r.ok).length}개</strong><p>△ 같은 뜻 ${totalOther(results)}개 · 오답 ${wrong.length}개</p>${wrong.length?'<button class="go wide" onclick="retry()">오답만 다시 풀기</button>':''}${results.length<deck.length?'<button class="wide" onclick="pos=results.length;draw()">이어서 풀기</button>':''}<button class="wide" onclick="goBack()">새 시험 시작</button></div><h3>${rounds.length?"첫 시험":"시험"} 답안 확인</h3>`);
  const list=[first,...rounds.slice(1),results];
  if(!rounds.length)list.pop();
  list.forEach((answers,i)=>{
   if(i){const title=document.createElement('h3');title.textContent=i+'차 복습 답안';app.append(title)}
-  answers.forEach(r=>{const item=document.createElement('div');item.className='review '+(r.ok?'yes':'no');item.style.whiteSpace='pre-line';item.textContent=(r.ok?'✓ 정답':'✕ 오답')+' · '+r.ko+'\n내 답  '+(r.answer||'미응답')+(r.ok?'':'\n정답  '+r.en);app.append(item)})
+  answers.forEach(r=>{
+   const item=document.createElement('div');
+   item.style.whiteSpace='pre-line';
+   renderAnswer(item,r,true);
+   app.append(item)
+  })
  })
 }
 history.replaceState({page:"home"},"",location.pathname+location.search);
