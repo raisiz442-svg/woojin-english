@@ -78,8 +78,8 @@ function record(w,status,hint){
  save();if(level()>prev)msg+='  LV. '+level()+' 달성!';
  if(msg)flash(msg)
 }
-function rabbit(){
- const lv=level(),wear=data.wear;
+function rabbit(shout=false){
+ const lv=level(),wear=shout?5:data.wear;
  return `<svg viewBox="0 0 200 180" role="img" aria-label="우진토끼">
  <ellipse cx="100" cy="169" rx="76" ry="9" fill="#111833" opacity=".5"/>
  ${lv>=50||wear===3?'<path fill="#9efaea" d="M34 142L9 71 40 91 32 16 81 56 104 4 131 55 177 24 162 96 193 73 166 155Z"/>':''}
@@ -96,10 +96,12 @@ function rabbit(){
  <g fill="#201b3d" stroke="none"><rect x="67" y="74" width="12" height="20" rx="4"/><rect x="121" y="74" width="12" height="20" rx="4"/></g>
  <path d="M90 97Q94 105 100 97Q106 105 110 97" fill="none" stroke-width="4"/>
  <path stroke="#ff8978" stroke-width="7" d="M53 98H69M131 98H147"/>
- ${(lv>=10&&wear!==2&&wear!==4)||wear===1?'<path fill="#151933" d="M45 72H155L147 92H118L108 80H92L82 92H54Z"/><path stroke="white" stroke-width="4" d="M62 76L55 84M72 76L65 84M134 76L127 84"/>':''}
+ ${(lv>=10&&wear!==5&&wear!==2&&wear!==4)||wear===1?'<path fill="#151933" d="M45 72H155L147 92H118L108 80H92L82 92H54Z"/><path stroke="white" stroke-width="4" d="M62 76L55 84M72 76L65 84M134 76L127 84"/>':''}
  <path fill="#47e9cf" d="M70 126H130L117 140H83Z"/>
- ${wear===2||(lv>=30&&wear!==4)?'<path d="M71 51L64 23 85 32 100 14 116 32 137 22 130 51Z"/><circle cx="100" cy="37" r="6" fill="#fc6191"/>':''}
+ ${wear===2||(lv>=30&&wear!==5&&wear!==4)?'<path d="M71 51L64 23 85 32 100 14 116 32 137 22 130 51Z"/><circle cx="100" cy="37" r="6" fill="#fc6191"/>':''}
  ${wear===4?'<path fill="#ff81a4" d="M71 51L101 3 130 51Z"/><circle cx="101" cy="8" r="6" fill="#fff"/>':''}
+ ${wear===5?'<path fill="#ff3854" d="M38 59L11 41 18 68 38 70H162L182 68 189 41 162 59V48H38Z"/><path fill="#fff442" stroke-width="3" d="M98 36H115L105 51H116L89 78 96 59H85Z"/>':''}
+ ${shout?'<path d="M56 72L83 83M144 72L117 83" stroke-width="8"/><ellipse cx="100" cy="109" rx="23" ry="19" fill="#4a1731"/><path d="M84 116Q100 103 116 116Q100 134 84 116" fill="#ff6681" stroke="none"/><path d="M90 94H110V101H90Z" fill="white" stroke="none"/><g fill="#ffdb2b"><path d="M49 128L22 99 9 105 6 124 34 147Z"/><path d="M151 128L178 99 191 105 194 124 166 147Z"/></g>':''}
  </g></svg>`
 }
 const scenery=`<svg class="land" viewBox="0 0 380 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -149,7 +151,28 @@ function celebrate(){
   bit.animate([{transform:'translateY(0)'},{transform:'translateY(105vh) rotate(720deg)'}],{duration:1600+Math.random()*1800,delay:Math.random()*600}).onfinish=()=>bit.remove()
  }
 }
-function poke(){taps++;document.getElementById('say').textContent=taps%5===0?'공부해.':['우진이 준비됐지?','우진아, 나 불렀어?','간지러워!','산세부!!!! 🔥','한 번 더?'][taps%5]}
+function poke(){
+ const pet=app.querySelector('.skybox .pet'),say=document.getElementById('say');
+ const lines=['우진아, 나 불렀어?','간지러워!','또?','귀가 쫑긋!','우진아…','아직도 누르는 거야?','잠깐만…','나 지금 진지해.','우진아, 딱 한마디만…'];
+ if(++taps<10){
+  say.textContent=lines[taps-1];
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+   pet.animate([{transform:'scale(1)'},{transform:'scale('+(1+taps*.016)+') rotate('+(taps%2?3:-3)+'deg)'},{transform:'scale(1)'}],{duration:250});
+  return
+ }
+ taps=0;
+ say.textContent='우진아, 오늘도 파이팅!';
+ const first=!data.owned.includes(5);
+ if(first){data.owned.push(5);save()}
+ const pop=document.createElement('dialog');
+ pop.id='shout';
+ pop.setAttribute('aria-label','우진토끼의 비밀 변신');
+ pop.innerHTML=`<section><small>★　비밀의 우진토끼　★</small><div class="burstPet">${rabbit(true)}</div><b>공부해!!!</b><p>${first?'⚡ 번개 머리띠 획득! 상점에서 장착해 봐.':'우진아, 한 문제만 더 해 볼까?'}</p><button autofocus>알았어, 우진토끼!</button></section>`;
+ document.body.append(pop);
+ pop.addEventListener('close',()=>pop.remove(),{once:true});
+ pop.querySelector('button').onclick=()=>pop.close();
+ pop.showModal();chime()
+}
 const panels={stats:['기록 · 업적',report],shop:['우진토끼 상점',shop],errors:['오답노트',errors],family:['부모님 설정',family],rewards:['가족 보상',rewards],battle:['보스 배틀',arena]};
 function view(id){
  go(id);world('<div class="flex">'+btn('‹ 첫 화면','goBack()')+'<h2>'+panels[id][0]+'</h2></div><div id="content"></div>');
@@ -178,7 +201,7 @@ function errors(){
 function reviewWeak(){mode=2;start(weak())}
 function shop(){
  return '<div class="arena"><div class="pet">'+rabbit()+'</div><h3>Lv. '+level()+' · '+tier()+'</h3>🪙 '+data.coins+'</div>'+
- panel(['기본 모습','선글라스','황금 왕관','민트 아우라','생일 모자'].map((v,i)=>`<div class="flex"><b>${v}</b>${data.wear===i?'장착 중':data.owned.includes(i)?btn('장착','buy('+i+')'):i===4?'생일 한정':btn('🪙 '+i*50,'buy('+i+')')}</div>`).join(''))+
+ panel(['기본 모습','선글라스','황금 왕관','민트 아우라','생일 모자','번개 머리띠'].map((v,i)=>`<div class="flex"><b>${v}</b>${data.wear===i?'장착 중':data.owned.includes(i)?btn('장착','buy('+i+')'):i===4?'생일 한정':i===5?'비밀 아이템':btn('🪙 '+i*50,'buy('+i+')')}</div>`).join(''))+
  panel(tiers.map(([n,name])=>'<p>'+(level()>=n?'✓ ':'')+'Lv. '+n+'　'+name+'</p>').join(''))
 }
 function buy(i){
