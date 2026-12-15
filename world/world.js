@@ -118,7 +118,7 @@ function titles(){return ['영어 탐험가',...(data.best>=5?['콤보 달인']:
 function lobby(){
  taps=0;
  const d=data.days[day()]||{n:0,solo:0,fix:0};
- const done=Math.min(10,d.n);
+ const done=Math.min(30,d.n);
  const gift=birthday()&&data.gift.slice(0,4)!==day().slice(0,4);
  if(gift){data.gift=day();data.coins+=1021;if(!data.owned.includes(4))data.owned.push(4);data.wear=4;save()}
  world(`<div class="flex"><div class="logo"><b>WOOJIN</b> WORLD</div><div class="pills"><span>🔥 ${streak()}</span><span>🪙 ${data.coins}</span></div></div>
@@ -127,12 +127,12 @@ function lobby(){
  ${btn(rabbit(),'poke()','pet')}<div class="player"><div class="flex"><b>Lv. ${level()}　우진이 <small> · ${esc(titles().includes(data.title)?data.title:titles()[0])}</small></b><small>${data.xp%100} / 100 XP</small></div><div class="track2"><i style="width:${data.xp%100}%"></i></div></div></div>
  ${birthday()?panel('🎉 생일 한정 모자와 1,021코인 지급 완료!<p>'+esc(data.letter||'우진아, 사랑해! 오늘은 네가 주인공이야.')+'</p>'):''}
  <div class="tiles">${btn('▶　모바일 시험 시작','setup(2)','gold primaryTile')}
- ${[['📚','단어카드','setup(1)'],['👾','보스 배틀',"view('battle')"],['📕','오답노트 '+weak().length,"view('errors')"],['📝','시험지 생성','paper()'],['🏆','기록 · 업적',"view('stats')"],['🎁','가족 보상',"view('rewards')"],['🐰','우진토끼 상점',"view('shop')"],['🎯',done===10?'오늘 미션 완료 ✓':'남은 '+(10-done)+'문제 풀기','dailyQuiz()']].map(([icon,name,fn])=>btn('<span>'+icon+'</span>'+name,fn)).join('')}</div>
- ${panel(`<div class="flex"><b>오늘의 미션</b><small>${done} / 10문제</small></div><div class="track2"><i style="width:${done*10}%"></i></div><p>${done===10?'✓ 우진아, 오늘 목표 달성! 이제 쉬어도 좋아.':'오늘은 10문제만! '+(10-done)+'문제 남았어.'}</p>`)}
+ ${[['📚','단어카드','setup(1)'],['👾','보스 배틀',"view('battle')"],['📕','오답노트 '+weak().length,"view('errors')"],['📝','시험지 생성','paper()'],['🏆','기록 · 업적',"view('stats')"],['🎁','가족 보상',"view('rewards')"],['🐰','우진토끼 상점',"view('shop')"],['🎯',done===30?'오늘 미션 완료 ✓':'남은 '+(30-done)+'문제 풀기','dailyQuiz()']].map(([icon,name,fn])=>btn('<span>'+icon+'</span>'+name,fn)).join('')}</div>
+ ${panel(`<div class="flex"><b>오늘의 미션</b><small>${done} / 30문제</small></div><div class="track2"><i style="width:${done*100/30}%"></i></div><p>${done===30?'✓ 우진아, 오늘 목표 달성! 이제 쉬어도 좋아.':'오늘은 30문제만! '+(30-done)+'문제 남았어.'}</p>`)}
  <section id="installPanel"></section>`);installPanel();if(gift)celebrate()
 }
 function dailyQuiz(){
- const n=10-(data.days[day()]?.n||0);
+ const n=30-(data.days[day()]?.n||0);
  if(n<=0){flash('오늘 목표를 모두 달성했어!');return}
  const retryList=weak().slice(0,n);
  const pool=shuffled(words.filter(w=>!retryList.includes(w)&&!mastered(w)));
