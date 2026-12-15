@@ -185,8 +185,54 @@
   }
 </style>
 <style id="page-size">@page { size: A4 portrait; margin: 0 }</style>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" href="./icon-192.png">
+<meta name="theme-color" content="#342875">
+<meta name="apple-mobile-web-app-title" content="우진 단어장">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+#installPanel{text-align:center;margin-top:22px;color:#514598}
+#installPanel summary{cursor:pointer;font-weight:bold;padding:10px}
+#learn #installPanel p{margin:6px 0;font-size:13px}
+</style>
 </head>
-<body><style>
+<body><script>
+let installer=null,readyOffline=false;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+function installPanel(){
+ const panel=document.getElementById('installPanel');
+ if(!panel)return;
+ panel.innerHTML='';
+ if(!standalone()){
+  if(installer){
+   const btn=document.createElement('button');
+   btn.textContent='홈 화면에 설치';
+   btn.onclick=async()=>{const request=installer;installer=null;await request.prompt();installPanel()};
+   panel.append(btn);
+  }else{
+   panel.innerHTML='<details><summary>홈 화면에 추가하는 방법</summary><p>안드로이드 · Chrome 메뉴(⋮) → 홈 화면에 추가 → 설치</p><p>아이폰 · Safari 공유 → 홈 화면에 추가 → 추가</p></details>';
+  }
+ }
+ if(readyOffline){
+  const p=document.createElement('p');
+  p.textContent='✓ 오프라인 학습 준비 완료';
+  p.style.color='#176956';
+  panel.append(p);
+ }
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e;installPanel()});
+window.addEventListener('appinstalled',()=>{installer=null;installPanel()});
+if('serviceWorker' in navigator && window.isSecureContext){
+ navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})
+ .then(()=>navigator.serviceWorker.ready).then(async reg=>{
+  if(reg.scope===new URL('./',location.href).href && await caches.match('./index.html')){
+   readyOffline=true;installPanel()
+  }
+ }).catch(console.warn);
+}
+</script>
+<style>
 html:not(.printing) .shell,html:not(.printing) #back,html.printing #learn{display:none}
 #back{margin:12px auto;display:block}
 @media print{#back{display:none!important}}
@@ -834,6 +880,8 @@ function home(){
  document.documentElement.classList.remove('printing');
  show(`<div class="hero"><svg viewBox="0 0 160 175" aria-hidden="true"><g fill="#ffdc8c"><path d="M33 20l3 10 10 3-10 3-3 10-3-10-10-3 10-3Z"/><circle cx="127" cy="22" r="3"/><circle cx="21" cy="120" r="3"/></g><g transform="rotate(-23 86 89)"><circle cx="86" cy="89" r="44" fill="#ffba76"/><path d="M44 77Q88 97 128 77M49 111Q86 122 123 111" stroke="#f48a66" stroke-width="9" fill="none"/><path d="M44 83C-45 104 216 104 128 83" stroke="#ffeaa8" stroke-width="8" fill="none"/></g><path d="M121 137l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z" fill="white"/></svg><small>BOOK 01　✦</small><h1>우진이의<br>영어 단어장</h1><small>${units.length}개 단원 · ${words.length}개 단어</small></div>
  ${[['▤','시험지 생성','시험지와 정답지 인쇄','paper()',''],['Aa','공부 단어카드','영어와 한글 뜻을 한눈에','setup(1)','background:#d6f6ed;color:#08725b'],['✓','모바일 시험','직접 쓰고 바로 채점하기','setup(2)','background:#ffefd7;color:#995008']].map(([icon,t,d,fn,c])=>`<button class="option" onclick="${fn}"><b style="${c}">${icon}</b><span>${t}<span>${d}</span></span></button>`).join('')}`)
+ app.insertAdjacentHTML('beforeend','<section id="installPanel"></section>');
+ installPanel();
 }
 function paper(){go("paper");document.documentElement.classList.add('printing');resizePreview();window.scrollTo(0,0)}
 function nav(title,fn='home()'){return `<div class="row"><button onclick="goBack()">‹ ${screenName==="study"?"단원 선택":fn==='home()'?'첫 화면':'단원 선택'}</button><b>${title}</b></div>`}
