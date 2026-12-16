@@ -7,12 +7,12 @@
 <button id="save">요약 저장</button><label>파일 열기<input type="file" hidden accept=".json" id="file"></label><button class="alt" onclick="location.reload()">새로고침</button></details></main>
 <script>
 const el=id=>document.getElementById(id),note=s=>el('status').textContent=s
-const today=new Date().toLocaleDateString('sv-SE'),stamp=t=>new Date(t).toLocaleString('ko-KR')
+const stamp=t=>new Date(t).toLocaleString('ko-KR')
 const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const tags=a=>a.map(v=>'<span>'+safe(v)+'</span>').join(' ')||'없음'
 function draw(r,source){
  if(r?.version!=='ww-report-1')throw Error()
- const [,n,right]=r.days.find(d=>d[0]===today)||[today,0,0],s=r.seconds
+ const today=new Date().toLocaleDateString('sv-SE');const [,n,right]=r.days.find(d=>d[0]===today)||[today,0,0],s=r.seconds
  const same=r.date===today
  note(source+' · '+stamp(r.time)+' 기준')
  el('report').innerHTML=`<section><small>현재 진화 단계</small><h2><b>Lv. ${safe(r.level)}</b>　${safe(r.tier)}</h2><progress max="100" value="${r.xp%100}"></progress>다음 레벨까지 ${100-r.xp%100} XP　·　🪙 ${+r.coins}</section>
@@ -27,4 +27,51 @@ let local
 try{local=JSON.parse(localStorage.getItem('ww.summary.1'));draw(local,'이 기기')}catch{note('이 기기에 요약이 없어요. 우진이 폰에서 업데이트된 앱을 한 번 열어 주세요.');el('save').disabled=true}
 el('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(local)],{type:'application/json'}));a.download='progress-'+local.date+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 el('file').onchange=async e=>{try{draw(JSON.parse(await e.target.files[0].text()),'가져온 파일')}catch{note('학습 요약 파일을 확인해 주세요.')}}
+async function familyRequest(code,op,report){
+ const enc=new TextEncoder(),hash=s=>crypto.subtle.digest('SHA-256',enc.encode(s+code))
+ const id=Array.from(new Uint8Array(await hash('channel:')),v=>v.toString(16).padStart(2,'0')).join('')
+ const key=await crypto.subtle.importKey('raw',await hash('report:'),'AES-GCM',false,['encrypt','decrypt'])
+ let value
+ if(op==='write'){
+  const iv=crypto.getRandomValues(new Uint8Array(12))
+  const bytes=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(report)))
+  value=btoa(String.fromCharCode(...iv,...new Uint8Array(bytes)))
+ }
+ const res=await fetch('https://family-progress-wj72.raremallard512.chatgpt.site/sync',{method:'POST',body:JSON.stringify({op,id,value}),referrerPolicy:'no-referrer',credentials:'omit',keepalive:true,signal:AbortSignal.timeout(15000)})
+ if(!res.ok)throw Error(String(res.status))
+ const body=await res.text()
+ if(op!=='read'){if(body!=='ok')throw Error();return}
+ const bytes=Uint8Array.from(atob(body),v=>v.charCodeAt(0))
+ return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12))))
+}
+const reader='ww.family.reader'
+let busy=false
+function controls(){
+ const paired=!!localStorage.getItem(reader)
+ el('connect').innerHTML=paired?'<button id="refresh">지금 동기화</button><button class="alt" id="forget">이 폰 연결 해제</button><p id="state" role="status"></p>':
+ '<section><h2>우진이 폰 연결하기</h2><p>우진월드 → 기록 · 업적 → 가족 연결 코드 만들기를 누르고 아래에 입력하세요. 개인 기기에서만 연결해 주세요.</p><form><input aria-label="연결 코드" placeholder="가족 연결 코드" autocomplete="off" autocapitalize="characters" style="width:100%;padding:12px;border:0;border-radius:10px;font-size:16px;margin-bottom:8px" required><button>연결하기</button></form><p id="state" role="status"></p></section>'
+ if(paired){
+  document.querySelector('main>details').open=false
+  el('forget').onclick=()=>{localStorage.removeItem(reader);location.reload()}
+  el('refresh').onclick=()=>refresh()
+ }else el('connect').querySelector('form').onsubmit=e=>{e.preventDefault();refresh(e.target.querySelector('input').value.toUpperCase().replace(/[-\s]/g,''))}
+}
+async function refresh(code=localStorage.getItem(reader)){
+ if(!code||busy)return
+ if(!/^[A-HJ-NP-Z2-9]{24}$/.test(code)){el('state').textContent='연결 코드 24자리를 확인해 주세요.';return}
+ busy=true;el('state').textContent='가족 기록 확인 중…'
+ try{
+  const result=await familyRequest(code,'read')
+  draw(result,'우진이 폰')
+  if(localStorage.getItem(reader)!==code){localStorage.setItem(reader,code);controls()}
+  el('state').textContent='자동 동기화 중 · 30초마다 확인해요'
+ }catch(e){
+  if(e.message==='404'){el('report').textContent='';note('');el('state').textContent='저장된 요약이 없어요. 코드를 확인하고 우진이 앱을 온라인에서 열어 주세요.'}
+  else el('state').textContent='최신 기록을 받지 못했어요. 연결 상태를 확인해 주세요.'
+ }finally{busy=false}
+}
+controls()
+if(localStorage.getItem(reader)){el('report').textContent='';note('');refresh()}
+setInterval(()=>{if(!document.hidden)refresh()},30000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
 </script></html>

@@ -1,5 +1,5 @@
 const prefix='ww-preview-';
-const cacheName=prefix+'v10';
+const cacheName=prefix+'v11';
 const url=p=>new URL(p,self.registration.scope).href;
 const assets=['index.html','world.css','world.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'].map(url);
 self.addEventListener('install',event=>event.waitUntil((async()=>{

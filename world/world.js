@@ -273,6 +273,7 @@ function report(){
  <p>정답은 10 XP와 3코인, 힌트 정답은 3 XP와 1코인. 오답 이후 다른 3일에 힌트 없이 맞히면 마스터!</p>`)+
  panel(`<div class="flex">${btn('‹','month--;redraw()')}<b>${date.getFullYear()}년 ${date.getMonth()+1}월</b>${btn('›','month=Math.min(0,month+1);redraw()')}</div>
  <div class="days">${[...'일월화수목금토'].map(x=>'<b>'+x+'</b>').join('')}${'<span></span>'.repeat(first)}${Array.from({length:count},(_,i)=>{date.setDate(i+1);return '<span class="'+(data.days[day(date)]?'earned':'')+'">'+(i+1)+'</span>'}).join('')}</div>`)+
+ familyPanel()+
  panel('<p>레벨, 학습 시간, 오답과 아이템이 담긴 파일이야. 가족에게만 보내 줘.</p>'+btn('학습 요약 공유','shareSummary()','wide'))+
  panel('<h3>우진이의 칭호</h3>'+titles().map((t,i)=>btn(esc(t),'data.title=titles()['+i+'];save();redraw()',data.title===t?'wide gold':'wide')).join('')+'<p>5연속 정답 · 30개 마스터 · 별명 설정 후 10연속 정답으로 새 칭호를 열어 봐.</p>')+
  panel(units.map((u,i)=>'<div class="flex"><b>Unit '+(i+1)+'</b><p>마스터 '+words.filter(w=>w.u===i+1&&mastered(w)).length+' / '+u.length+'</p></div>').join(''))
@@ -527,6 +528,65 @@ document.addEventListener('pointerdown',e=>{
 });
 for(const event of ['pointerup','pointercancel','scroll'])window.addEventListener(event,()=>clearTimeout(logoHold));
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.logo'))e.preventDefault()});
+
+async function familyRequest(code,op,report){
+ const enc=new TextEncoder(),hash=s=>crypto.subtle.digest('SHA-256',enc.encode(s+code))
+ const id=Array.from(new Uint8Array(await hash('channel:')),v=>v.toString(16).padStart(2,'0')).join('')
+ const key=await crypto.subtle.importKey('raw',await hash('report:'),'AES-GCM',false,['encrypt','decrypt'])
+ let value
+ if(op==='write'){
+  const iv=crypto.getRandomValues(new Uint8Array(12))
+  const bytes=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(report)))
+  value=btoa(String.fromCharCode(...iv,...new Uint8Array(bytes)))
+ }
+ const res=await fetch('https://family-progress-wj72.raremallard512.chatgpt.site/sync',{method:'POST',body:JSON.stringify({op,id,value}),referrerPolicy:'no-referrer',credentials:'omit',keepalive:true,signal:AbortSignal.timeout(15000)})
+ if(!res.ok)throw Error(String(res.status))
+ const body=await res.text()
+ if(op!=='read'){if(body!=='ok')throw Error();return}
+ const bytes=Uint8Array.from(atob(body),v=>v.charCodeAt(0))
+ return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12))))
+}
+const channelKey='ww.family.sender'
+function familyPanel(){
+ const code=localStorage.getItem(channelKey)
+ return panel('<h3>가족 자동 동기화</h3><p>접속 시각, 활동 시간, 진도, 오답과 아이템을 기기에서 암호화해 가족에게 공유해요. 코드를 아는 사람은 기록을 볼 수 있어요.</p>'+
+ (code?'<p id="syncState">연결됨 · 인터넷 연결 시 자동 전송</p>'+btn('연결 코드 보기','showFamilyCode()','wide')+btn('공유 중지 · 서버 기록 삭제','unlinkFamily()','wide'):btn('가족 연결 코드 만들기','linkFamily()','wide gold')))
+}
+function showFamilyCode(){
+ const code=localStorage.getItem(channelKey)
+ if(code)prompt('부모님 리포트에 입력해 주세요. 가족 외에는 공유하지 마세요.',code.match(/.{4}/g).join('-'))
+}
+let sending=null,queuedReport=null,stopping=false
+function syncState(msg){const p=document.getElementById('syncState');if(p)p.textContent=msg}
+window.sendProgress=function(r){
+ const code=localStorage.getItem(channelKey)
+ if(!code||!r||stopping)return
+ queuedReport=r
+ if(sending)return
+ sending=(async()=>{
+  while(queuedReport&&!stopping&&code===localStorage.getItem(channelKey)){
+   const latest=queuedReport;queuedReport=null
+   try{await familyRequest(code,'write',latest);syncState('전송 완료 · '+new Date().toLocaleTimeString('ko-KR'))}
+   catch{queuedReport=queuedReport||latest;syncState('전송 대기 중 · 연결되면 다시 시도해요');break}
+  }
+ })().finally(()=>{sending=null})
+}
+setInterval(()=>{if(queuedReport&&!sending)window.sendProgress(queuedReport)},30000)
+function linkFamily(){
+ if(!confirm('이 기기의 학습 요약을 가족에게 자동으로 공유할까요?'))return
+ const code=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('')
+ localStorage.setItem(channelKey,code);redraw()
+ window.sendProgress(JSON.parse(localStorage.getItem('ww.summary.1')))
+ showFamilyCode()
+}
+async function unlinkFamily(){
+ if(!confirm('자동 공유를 중지하고 서버의 요약을 삭제할까요? 이 기기의 학습 기록은 유지돼요.'))return
+ const code=localStorage.getItem(channelKey)
+ stopping=true;queuedReport=null;await sending
+ try{await familyRequest(code,'remove');localStorage.removeItem(channelKey);redraw();flash('연결을 해제했어요')}
+ catch{alert('삭제하지 못했어요. 연결이 유지돼요. 인터넷 연결을 확인하고 다시 시도해 주세요.')}
+ finally{stopping=false}
+}
 
 ;(()=>{
  const key='ww.summary.1'
