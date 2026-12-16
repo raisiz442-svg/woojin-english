@@ -1,0 +1,30 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>우진이 학습 리포트</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e1328;color:#f6f7ff;font:16px/1.6 system-ui;word-break:keep-all}main{max-width:580px;margin:auto;padding:32px 18px}header,small,p{color:#bdc9ee;font-size:14px}header{color:#ffdc54;letter-spacing:2px;font-weight:800}h1{font-size:26px;margin:6px 0}section,details{background:#1c2648;border:1px solid #34446e;border-radius:20px;padding:18px;margin:14px 0}section:first-child{background:linear-gradient(110deg,#42358a,#1e3060)}h2{font-size:18px;margin:0 0 8px}b{color:#ffdb45;font-size:23px}progress{width:100%;accent-color:#ffda40}article{display:grid;grid-template-columns:1fr 1fr;gap:10px}button,label{display:inline-block;cursor:pointer;padding:11px 15px;border:0;border-radius:12px;background:#ffda44;color:#101631;font:bold 15px system-ui;margin:5px 2px}label,button.alt{background:#334475;color:white}summary{cursor:pointer}em{font-style:normal;color:#77e7cc}span{display:inline-block;background:#313f69;border-radius:10px;padding:3px 9px;margin:3px;font-size:14px}div.row{display:flex;justify-content:space-between;border-top:1px solid #384668;padding:8px 0}input{max-width:100%}
+</style><main><header>WOOJIN WORLD　/　FAMILY</header><h1>우진이 학습 리포트</h1>
+<div id="connect"></div><p id="status" role="status"></p><div id="report"></div>
+<details open><summary>기기 기록 확인 · 파일로 전달</summary><p>우진이가 공부하는 브라우저에서 이 페이지를 열어 요약 파일을 저장하고, 부모님 폰으로 보내서 열어 주세요. 파일은 암호화되지 않으니 가족끼리만 공유해 주세요.</p>
+<button id="save">요약 저장</button><label>파일 열기<input type="file" hidden accept=".json" id="file"></label><button class="alt" onclick="location.reload()">새로고침</button></details></main>
+<script>
+const el=id=>document.getElementById(id),note=s=>el('status').textContent=s
+const today=new Date().toLocaleDateString('sv-SE'),stamp=t=>new Date(t).toLocaleString('ko-KR')
+const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const tags=a=>a.map(v=>'<span>'+safe(v)+'</span>').join(' ')||'없음'
+function draw(r,source){
+ if(r?.version!=='ww-report-1')throw Error()
+ const [,n,right]=r.days.find(d=>d[0]===today)||[today,0,0],s=r.seconds
+ const same=r.date===today
+ note(source+' · '+stamp(r.time)+' 기준')
+ el('report').innerHTML=`<section><small>현재 진화 단계</small><h2><b>Lv. ${safe(r.level)}</b>　${safe(r.tier)}</h2><progress max="100" value="${r.xp%100}"></progress>다음 레벨까지 ${100-r.xp%100} XP　·　🪙 ${+r.coins}</section>
+ <section><h2>오늘의 미션</h2><small>마지막으로 앱을 연 시각　${stamp(r.opened)}</small>
+ ${same?`<progress value="${+n}" max="30"></progress><article><div>푼 문제<br><b>${+n}</b> / 30</div><div>정답률<br><b>${n?Math.round(right/n*100)+'%':'—'}</b>　${+right}개</div></article><p>학습 화면 활동 시간 약 ${Math.floor(s/60)}분 ${s%60}초</p>`:'<p>오늘 받은 기록이 없어요. 접속 여부는 알 수 없어요.</p>'}
+ <small>시간은 업데이트 후부터 측정해요. 45초 이상 입력이 없거나 화면을 닫으면 집계를 쉬어요.</small></section>
+ <section><h2>누적 진도</h2>마스터 <em>${+r.master} / ${+r.count}단어</em> · 총 ${+r.total}문제 · ${+r.streak}일 연속</section>
+ <section><h2>다시 볼 단어</h2>${tags(r.weak)}</section><details><summary>보유 아이템 · ${r.items.length}개</summary>${tags(r.items)}</details>
+ <details><summary>최근 학습일별 정답 / 푼 문제</summary>${r.days.map(([date,n,y])=>'<div class="row">'+safe(date)+'<em>'+ (+y)+' / '+ (+n)+'</em></div>').join('')||'학습 기록이 없어요.'}</details>`
+}
+let local
+try{local=JSON.parse(localStorage.getItem('ww.summary.1'));draw(local,'이 기기')}catch{note('이 기기에 요약이 없어요. 우진이 폰에서 업데이트된 앱을 한 번 열어 주세요.');el('save').disabled=true}
+el('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(local)],{type:'application/json'}));a.download='progress-'+local.date+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+el('file').onchange=async e=>{try{draw(JSON.parse(await e.target.files[0].text()),'가져온 파일')}catch{note('학습 요약 파일을 확인해 주세요.')}}
+</script></html>

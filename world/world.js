@@ -19,7 +19,7 @@ function loadProfile(saved){
 }
 let data=fresh(),combo=0,usedHint=false,taps=0,month=0,toastId,quiet=false;
 try{const saved=JSON.parse(localStorage.getItem(dbKey));if(saved?.version===1)data=loadProfile(saved)}catch{quiet=true}
-function save(){try{localStorage.setItem(dbKey,JSON.stringify(data))}catch{quiet=true;flash('저장 공간을 확인하고 기록을 백업해 줘.')}}
+function save(){try{localStorage.setItem(dbKey,JSON.stringify(data));dispatchEvent(new Event('wwsaved'))}catch{quiet=true;flash('저장 공간을 확인하고 기록을 백업해 줘.')}}
 function flash(msg){
  document.getElementById('flash')?.remove();clearTimeout(toastId);
  const el=document.createElement('div');el.id='flash';el.role='status';el.textContent=msg;document.body.append(el);
@@ -273,6 +273,7 @@ function report(){
  <p>정답은 10 XP와 3코인, 힌트 정답은 3 XP와 1코인. 오답 이후 다른 3일에 힌트 없이 맞히면 마스터!</p>`)+
  panel(`<div class="flex">${btn('‹','month--;redraw()')}<b>${date.getFullYear()}년 ${date.getMonth()+1}월</b>${btn('›','month=Math.min(0,month+1);redraw()')}</div>
  <div class="days">${[...'일월화수목금토'].map(x=>'<b>'+x+'</b>').join('')}${'<span></span>'.repeat(first)}${Array.from({length:count},(_,i)=>{date.setDate(i+1);return '<span class="'+(data.days[day(date)]?'earned':'')+'">'+(i+1)+'</span>'}).join('')}</div>`)+
+ panel('<p>레벨, 학습 시간, 오답과 아이템이 담긴 파일이야. 가족에게만 보내 줘.</p>'+btn('학습 요약 공유','shareSummary()','wide'))+
  panel('<h3>우진이의 칭호</h3>'+titles().map((t,i)=>btn(esc(t),'data.title=titles()['+i+'];save();redraw()',data.title===t?'wide gold':'wide')).join('')+'<p>5연속 정답 · 30개 마스터 · 별명 설정 후 10연속 정답으로 새 칭호를 열어 봐.</p>')+
  panel(units.map((u,i)=>'<div class="flex"><b>Unit '+(i+1)+'</b><p>마스터 '+words.filter(w=>w.u===i+1&&mastered(w)).length+' / '+u.length+'</p></div>').join(''))
 }
@@ -526,3 +527,53 @@ document.addEventListener('pointerdown',e=>{
 });
 for(const event of ['pointerup','pointercancel','scroll'])window.addEventListener(event,()=>clearTimeout(logoHold));
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.logo'))e.preventDefault()});
+
+;(()=>{
+ const key='ww.summary.1'
+ let last=Date.now(),active=last,opened=last,seconds=0,date=day()
+ function snapshot(){
+  try{
+   if(quiet)return
+   const now=Date.now()
+   if(date!==day()){date=day();seconds=0}
+   const prev=JSON.parse(localStorage.getItem(key)||'{}')
+   const days=Object.entries(data.days).sort(([a],[b])=>b.localeCompare(a))
+   const result={version:'ww-report-1',date,opened,time:now,
+    seconds:(prev.date===date?prev.seconds||0:0)+Math.floor(seconds),
+    level:level(),tier:tier(),xp:data.xp,coins:data.coins,master:learned(),count:words.length,
+    days:days.slice(0,30).map(([k,d])=>[k,d.n,d.right]),total:days.reduce((n,[,d])=>n+d.n,0),
+    streak:streak(),weak:weak().map(w=>w.en),items:data.owned.filter(Boolean).map(i=>wardrobe[i]?.[0]).filter(Boolean)}
+   localStorage.setItem(key,JSON.stringify(result))
+   seconds%=1
+   window.sendProgress?.(result)
+  }catch{}
+ }
+ function tick(){
+  const now=Date.now()
+  if(!document.hidden&&screenName==='study'&&!showingScore&&now-active<45000&&now-last<12000)seconds+=(now-last)/1000
+  last=now
+ }
+ for(const event of ['pointerdown','keydown','input'])addEventListener(event,()=>{tick();active=Date.now()})
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)opened=active=last=Date.now()
+  snapshot()
+ })
+ addEventListener('online',snapshot)
+ addEventListener('pagehide',snapshot)
+ addEventListener('wwsaved',()=>queueMicrotask(snapshot))
+ setInterval(()=>{tick();if(seconds>=5||date!==day()&&!document.hidden)snapshot()},5000)
+ if(!document.hidden)snapshot()
+})()
+async function shareSummary(){
+ try{
+  const report=localStorage.getItem('ww.summary.1')
+  if(!report)throw Error()
+  const file=new File([report],'progress-'+day()+'.json',{type:'application/json'})
+  if(navigator.canShare?.({files:[file]})){
+   try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}
+  }
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(file);a.download=file.name;a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+ }catch{flash('요약을 저장할 수 없어요. 저장 공간을 확인해 줘.')}
+}
