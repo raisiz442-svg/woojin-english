@@ -909,14 +909,14 @@ function paper(){document.documentElement.classList.remove("ww","exam","mini","t
 function nav(title,fn='home()'){return `<div class="row"><button onclick="goBack()">‹ ${screenName==="study"?(deck.length<15?'이전':'단원 선택'):fn==='home()'?'첫 화면':'단원 선택'}</button><b>${title}</b></div>`}
 function setup(m){
  mode=m;go("units");
- show(nav(m===1?'공부 단어카드':'모바일 시험')+`<h1>단원을 골라 봐!</h1>${paused?.mode===m?'<button class="wide go" style="margin:0 0 14px" onclick="resumeSession()">이어서 '+(m===1?'공부하기':paused.showingScore?'결과 보기':'풀기')+' →</button>':''}<div class="row"><p>여러 단원을 함께 고를 수 있어.</p><button id="all"></button></div><div class="grid">${units.map((_,i)=>`<button data-u="${i+1}" aria-label="${i+1}단원">${i+1}</button>`).join('')}</div>${m===2?`<div role="group" aria-label="문제당 제한 시간"><b>문제당 제한 시간</b><div class="row" style="margin:9px 0">${[10,15,20].map(sec=>`<button style="flex:1" data-sec="${sec}" aria-pressed="${limitMs===sec*1000}">${sec}초</button>`).join('')}</div></div>`:''}<button class="wide go" id="begin"></button>`);
+ show(nav(m===1?'공부 단어카드':'모바일 시험')+`<h1>단원을 골라 봐!</h1>${paused?.mode===m?'<button class="wide go" style="margin:0 0 14px" onclick="resumeSession()">이어서 '+(m===1?'공부하기':paused.showingScore?'결과 보기':'풀기')+' →</button>':''}<div class="row"><p>${m===2?quizHint():'여러 단원을 함께 고를 수 있어.'}</p><button id="all"></button></div><div class="grid">${units.map((_,i)=>`<button data-u="${i+1}" aria-label="${i+1}단원">${i+1}</button>`).join('')}</div>${m===2?`<div role="group" aria-label="문제당 제한 시간"><b>문제당 제한 시간</b><div class="row" style="margin:9px 0">${[10,15,20].map(sec=>`<button style="flex:1" data-sec="${sec}" aria-pressed="${limitMs===sec*1000}">${sec}초</button>`).join('')}</div></div>`:''}<button class="wide go" id="begin"></button>`);
  const all=app.querySelector('#all'),begin=app.querySelector('#begin'),buttons=app.querySelectorAll('[data-u]');
  function update(){
  buttons.forEach(b=>b.setAttribute('aria-pressed',chosen.has(+b.dataset.u)));
  all.textContent=chosen.size===units.length?'전체 해제':'전체 선택';
  deck=words.filter(w=>chosen.has(w.u));
  begin.disabled=!deck.length;
- begin.textContent=deck.length?(mode===1?deck.length+'장 공부하기':deck.length+'문제 시작 · 문제당 '+limitMs/1000+'초'):'단원을 선택해 줘';
+ begin.textContent=deck.length?(mode===1?deck.length+'장 공부하기':'10문제 시작 · 문제당 '+limitMs/1000+'초'):'단원을 선택해 줘';
  }
  buttons.forEach(b=>b.onclick=()=>{let n=+b.dataset.u;chosen.has(n)?chosen.delete(n):chosen.add(n);update()});
  all.onclick=()=>{if(chosen.size===units.length)chosen.clear();else units.forEach((_,i)=>chosen.add(i+1));update()};
@@ -926,7 +926,7 @@ function setup(m){
   times.forEach(t=>t.setAttribute('aria-pressed',t===button));
   update()
  });
- begin.onclick=()=>start(deck);update()
+ begin.onclick=()=>start(m===2?tenQuestions(deck):deck);update()
 }
 let rounds=[];
 function start(list,review=false){
@@ -1099,7 +1099,7 @@ function finish(){
  const first=rounds[0]||results;
  const full=results.length===deck.length;
  const summary=rounds.length?`<div class="review yes"><b>${full&&!wrong.length?'오답 복습을 마쳤어!':'틀린 문제 · '+rounds.length+'차 복습'}</b><br>첫 시험 정답 ${first.filter(r=>r.ok).length} / ${first.length} · △ 같은 뜻 ${totalOther(first)}개 · 복습 ${rounds.length}회</div>`:'';
- show(nav('시험 결과')+summary+`<div class="box"><p>${rounds.length?"이번 복습 · ":""}푼 문제 ${results.length}개 · 남은 문제 ${deck.length-results.length}개</p><strong>정답 ${results.filter(r=>r.ok).length}개</strong><p>△ 같은 뜻 ${totalOther(results)}개 · 오답 ${wrong.length}개</p>${wrong.length?'<button class="go wide" onclick="retry()">오답만 다시 풀기</button>':''}${results.length<deck.length?'<button class="wide" onclick="pos=results.length;draw()">이어서 풀기</button>':''}<button class="wide" onclick="goBack()">새 시험 시작</button></div><h3>${rounds.length?"첫 시험":"시험"} 답안 확인</h3>`);
+ show(nav('시험 결과')+summary+'<p>'+masteryGoal()+'</p>'+`<div class="box"><p>${rounds.length?"이번 복습 · ":""}푼 문제 ${results.length}개 · 남은 문제 ${deck.length-results.length}개</p><strong>정답 ${results.filter(r=>r.ok).length}개</strong><p>△ 같은 뜻 ${totalOther(results)}개 · 오답 ${wrong.length}개</p>${wrong.length?'<button class="go wide" onclick="retry()">오답만 다시 풀기</button>':''}${results.length<deck.length?'<button class="wide" onclick="pos=results.length;draw()">이어서 풀기</button>':''}<button class="wide" onclick="goBack()">새 시험 시작</button></div><h3>${rounds.length?"첫 시험":"시험"} 답안 확인</h3>`);
  if(full){const msg=document.createElement('div');msg.className='review yes';msg.textContent=rounds.length?'역시 해낼 줄 알았어 우진아!':first.every(r=>r.ok)?'우진이 THE GOAT 👑':'우진아, 오늘도 한 걸음 더!';mascot(msg.textContent,"yes")}
  const list=[first,...rounds.slice(1),results];
  if(!rounds.length)list.pop();

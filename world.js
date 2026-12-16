@@ -48,9 +48,33 @@ function streak(){
  while(data.days[ago(n++)])k++;
  return k
 }
+function masteryGoal(){
+ const n=learned(),goal=Math.min(words.length,10*(1+Math.floor(n/10)))
+ return n===words.length?'👑 240단어 모두 마스터!':'⭐ 마스터 '+n+'개 · 다음 목표 '+goal+'개까지 '+(goal-n)+'개'
+}
+function quizHint(){
+ const n=learned()
+ return masteryGoal()+'<br>'+(n===words.length?'선택 단원에서 10문제 복습':n*10>words.length*9?'10문제 중 '+Math.min(2,words.length-n)+'문제는 전 단원 미마스터 단어에서 골라요.':'10문제 · 아직 마스터하지 않은 단어 먼저!')
+}
+function tenQuestions(pool){
+ const today=day()
+ function priority(w){
+  const hits=stats(w)?.hits||[]
+  if(mastered(w))return 5
+  if(hits.includes(today))return 4
+  return 2-hits.length
+ }
+ const ordered=items=>shuffled(items).sort((a,b)=>priority(a)-priority(b))
+ const pick=learned()*10>words.length*9?ordered(words.filter(w=>!mastered(w))).slice(0,2):[]
+ for(const w of ordered(pool)){
+  if(pick.length===10)break
+  if(!pick.includes(w))pick.push(w)
+ }
+ return pick
+}
 function progress(){
  const counts=Object.values(data.days);
- return [Array.from({length:7},(_,i)=>data.days[ago(i)]).filter(v=>v?.n>=10).length,learned(),counts.length,units.filter((_,i)=>words.filter(w=>w.u===i+1).every(mastered)).length,data.boss,learned()]
+ return [Array.from({length:7},(_,i)=>data.days[ago(i)]).filter(v=>v?.n>=10).length,learned(),counts.length,Math.floor(learned()/10),data.boss,learned()]
 }
 function record(w,status,hint){
  const now=day(),prev=level();
@@ -207,7 +231,7 @@ function lobby(){
  <div class="tiles">${btn('▶　모바일 시험 시작','setup(2)','gold primaryTile')}
  ${[['📚','단어카드','setup(1)'],['👾','보스 배틀',"view('battle')"],['📕','오답노트 '+weak().length,"view('errors')"],['📝','시험지 생성','paper()'],['🏆','기록 · 업적',"view('stats')"],['🎁','가족 보상',"view('rewards')"],stage()?['🐰','우진토끼 상점',"view('shop')"]:['🔒','상점 · Lv. 5','locked'],['🎯',done===30?'오늘 미션 완료 ✓':'남은 '+(30-done)+'문제 풀기','dailyQuiz()']].map(([icon,name,fn])=>fn==='locked'?'<button disabled aria-label="레벨 5에 상점 열림"><span>🔒</span>상점 · Lv. 5</button>':btn('<span>'+icon+'</span>'+name,fn)).join('')}</div>
  ${panel(`<div class="flex"><b>오늘의 미션</b><small>${done} / 30문제</small></div><div class="track2"><i style="width:${done*100/30}%"></i></div><p>${done===30?'✓ 우진아, 오늘 목표 달성! 이제 쉬어도 좋아.':'오늘은 30문제만! '+(30-done)+'문제 남았어.'}</p>`)}
- <section id="installPanel"></section><p style="text-align:center;margin:18px"><a style="color:#c4cde4" href="./classic/">기존 영어 단어장 열기 ↗</a></p>`);installPanel();if(gift)celebrate();if(location.hash!=="#parent")evolution()
+ ${panel(`<b>${masteryGoal()}</b><div class="track2"><i style="width:${learned()*100/words.length}%"></i></div>`)}<section id="installPanel"></section><p style="text-align:center;margin:18px"><a style="color:#c4cde4" href="./classic/">기존 영어 단어장 열기 ↗</a></p>`);installPanel();if(gift)celebrate();if(location.hash!=="#parent")evolution()
 }
 function dailyQuiz(){
  const n=30-(data.days[day()]?.n||0);
@@ -276,7 +300,7 @@ function report(){
  familyPanel()+
  panel('<p>레벨, 학습 시간, 오답과 아이템이 담긴 파일이야. 가족에게만 보내 줘.</p>'+btn('학습 요약 공유','shareSummary()','wide'))+
  panel('<h3>우진이의 칭호</h3>'+titles().map((t,i)=>btn(esc(t),'data.title=titles()['+i+'];save();redraw()',data.title===t?'wide gold':'wide')).join('')+'<p>5연속 정답 · 30개 마스터 · 별명 설정 후 10연속 정답으로 새 칭호를 열어 봐.</p>')+
- panel(units.map((u,i)=>'<div class="flex"><b>Unit '+(i+1)+'</b><p>마스터 '+words.filter(w=>w.u===i+1&&mastered(w)).length+' / '+u.length+'</p></div>').join(''))
+ panel('<h3>'+masteryGoal()+'</h3><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">'+Array.from({length:24},(_,i)=>{const goal=(i+1)*10;return '<span style="text-align:center;padding:7px 0;border-radius:8px;background:'+(goal<=learned()?'#ffdc54;color:#10152c':'#334470;color:white')+'">'+(goal<=learned()?'✓ ':'')+goal+'</span>'}).join('')+'</div>')
 }
 function errors(){
  const list=weak();
@@ -420,7 +444,7 @@ function arena(){
  return panel(`<div class="arena"><div class="foe">👾</div>HP ${fight.hp} / 5<div class="track2"><i style="width:${fight.hp*20}%"></i></div><h2>${esc(w.ko)}</h2>
  ${fight.choice===null?fight.options.map((v,i)=>btn(esc(v.en),'strike('+i+')','wide')).join(''):(fight.options[fight.choice]===w?'✓ 정답!':'다시 기억해 봐!')+' '+esc(w.en)+btn('다음 문제','fight.index++;challenge()','wide gold')}</div>`)
 }
-const metrics=['최근 7일 중 10문제 이상 푼 날','마스터 단어','공부한 날','모두 마스터한 단원','보스 격파','마스터 단어'];
+const metrics=['최근 7일 중 10문제 이상 푼 날','마스터 단어','공부한 날','마스터 10단어 묶음','보스 격파','마스터 단어'];
 let timerId;
 function rewards(){
  const p=progress();
