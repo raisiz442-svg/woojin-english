@@ -939,7 +939,7 @@ function draw(duration=limitMs,draft="",prior=null){
  const w=deck[pos],last=pos===deck.length-1;
  const top=nav((pos+1)+' / '+deck.length,'setup(mode)')+`<progress value="${pos+1}" max="${deck.length}"></progress>`;
  if(mode===1){
- show(top+soundTools+`<button class="box card" onclick="advance()"><small>UNIT ${w.u}</small><strong lang="en">${w.en}</strong><em>${w.ko}</em><span style="color:#686482;font-size:14px">탭해서 ${last?'처음으로':'다음 카드 보기'} →</span></button><div class="row"><button onclick="pos--;draw()" ${pos?'':'disabled'}>← 이전</button><button class="go" onclick="advance()">${last?'처음부터':'다음 →'}</button></div>`);if(speechOK){refreshSound();pronounce()}return}
+ show(top+soundTools+`<button class="box card" onclick="advance()"><small>UNIT ${w.u} · ${growthLabel(w)}</small><strong lang="en">${w.en}</strong><em>${w.ko}</em><span style="color:#686482;font-size:14px">탭해서 ${last?'처음으로':'다음 카드 보기'} →</span></button><div class="row"><button onclick="pos--;draw()" ${pos?'':'disabled'}>← 이전</button><button class="go" onclick="advance()">${last?'처음부터':'다음 →'}</button></div>`);if(speechOK){refreshSound();pronounce()}return}
  usedHint=false;checked=false;
  if(!app.querySelector('#quiz')){
   show(nav('','setup(mode)')+`<div id="clock" role="timer" aria-label="남은 시간"><div class="track"><i></i></div><span></span></div><form id="quiz" class="box"><small></small><strong></strong>
@@ -966,7 +966,8 @@ function draw(duration=limitMs,draft="",prior=null){
   if(!left)grade(input.value.trim(),true);
  }
  const label=form.querySelector('small');
- label.textContent=(rounds.length?'틀린 문제 · '+rounds.length+'차 복습  /  ':'')+'UNIT '+w.u;
+ const unitLabel=(rounds.length?'틀린 문제 · '+rounds.length+'차 복습  /  ':'')+'UNIT '+w.u;
+ label.textContent=unitLabel+' · '+growthLabel(w);
  mascot(rounds.length?'다시 도전! 천천히 떠올려 봐.':combo>1?combo+'연속 정답! 다음 단어도 가자!':pos?'우진아, 계속 가자!':'우진아, 같이 풀어 보자!');
  form.querySelector('strong').textContent=w.ko;
  input.value=draft;
@@ -1012,6 +1013,7 @@ function draw(duration=limitMs,draft="",prior=null){
   const status=classify(w,answer),ok=status==="yes",other=status==="other";
   results.push({...w,answer,ok,other,timedOut});
   const reaction=prior?'':record(w,status,usedHint);
+  label.textContent=unitLabel+' · '+growthLabel(w);
   mascot(reaction||(ok?'맞았어, 우진아!':other?'뜻은 같아! 이번 표현도 기억해 둬.':timedOut?'괜찮아, 복습할 때 다시 보자!':'괜찮아! 같이 다시 해 보자.'),status);
   skip.style.visibility=partial.style.visibility='hidden';
   renderAnswer(feedback,results[results.length-1]);
@@ -1109,6 +1111,7 @@ function finish(){
    const item=document.createElement('div');
    item.style.whiteSpace='pre-line';
    renderAnswer(item,r,true);
+   item.append(document.createElement('br'),growthLabel(r));
    app.append(item)
   })
  })

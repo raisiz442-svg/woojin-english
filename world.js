@@ -40,7 +40,9 @@ const level=()=>1+Math.floor(data.xp/100);
 const tiers=[[1,'수상한 노란 알'],[5,'아기 우진토끼'],[10,'게이머 우진토끼'],[20,'근육 우진토끼'],[30,'황금 우진토끼'],[50,'각성한 우진토끼'],[100,'우주 최강 우진토끼']];
 const tier=()=>tiers.filter(t=>level()>=t[0]).at(-1)[1];
 const stats=w=>data.log[keyOf(w)];
-const mastered=w=>stats(w)?.hits.length>=3;
+const growth=w=>Math.min(3,stats(w)?.hits.length||0);
+const growthLabel=w=>['🌱 시작','⭐ 성장 1단계','⭐⭐ 성장 2단계','👑 마스터'][growth(w)];
+const mastered=w=>growth(w)===3;
 const learned=()=>words.filter(mastered).length;
 const weak=()=>words.filter(w=>stats(w)?.miss>0&&!stats(w).fixed).sort((a,b)=>stats(b).miss-stats(a).miss);
 function streak(){
@@ -57,11 +59,9 @@ function quizHint(){
  return masteryGoal()+'<br>'+(n===words.length?'선택 단원에서 10문제 복습':n*10>words.length*9?'10문제 중 '+Math.min(2,words.length-n)+'문제는 전 단원 미마스터 단어에서 골라요.':'10문제 · 아직 마스터하지 않은 단어 먼저!')
 }
 function tenQuestions(pool){
- const today=day()
  function priority(w){
   const hits=stats(w)?.hits||[]
   if(mastered(w))return 5
-  if(hits.includes(today))return 4
   return 2-hits.length
  }
  const ordered=items=>shuffled(items).sort((a,b)=>priority(a)-priority(b))
@@ -87,7 +87,7 @@ function record(w,status,hint){
   d.right++;combo++;const best=combo>data.best;
   data.best=Math.max(data.best,combo);
   if(!hint){
-   d.solo++;if(s.hits.length<3&&!s.hits.includes(now))s.hits.push(now);
+   d.solo++;if(s.hits.length<3)s.hits.push(now);
    if(fix){s.fixed=true;d.fix++}
   }
   data.xp+=hint?3:10;data.coins+=hint?1:3;
@@ -99,7 +99,7 @@ function record(w,status,hint){
   chime()
  }else{
   combo=0;
-  if(status==='no'){s.miss++;s.fixed=false;s.hits=[]}
+  if(status==='no'){s.miss++;s.fixed=false}
  }
  if(stageAt(prev)<stage())data.evolving=true;
  save();if(level()>prev)msg+='  LV. '+level()+' 달성!';
@@ -294,7 +294,7 @@ function report(){
  const rank=['브론즈','실버','골드','다이아','마스터','레전드'][[30,60,120,180,240].filter(n=>learned()>=n).length];
  return panel(`<h3>🏅 ${rank} · 누적 마스터 ${learned()} / 240</h3><p>총 ${total[0]}문제 · 정답 ${total[1]}개 · 최고 ${data.best}연속 정답</p>
  <p>출석 ${Object.keys(data.days).length}일 · 현재 ${streak()}일 연속 · 보스 ${data.boss}회 격파</p>
- <p>정답은 10 XP와 3코인, 힌트 정답은 3 XP와 1코인. 오답 이후 다른 3일에 힌트 없이 맞히면 마스터!</p>`)+
+ <p>⭐ 성장 1단계 ${words.filter(w=>growth(w)===1).length}개 · ⭐⭐ 성장 2단계 ${words.filter(w=>growth(w)===2).length}개</p><p>정답은 10 XP와 3코인, 힌트 정답은 3 XP와 1코인. 같은 날에도 힌트 없이 3번 맞히면 마스터! 틀려도 모은 별은 유지돼.</p>`)+
  panel(`<div class="flex">${btn('‹','month--;redraw()')}<b>${date.getFullYear()}년 ${date.getMonth()+1}월</b>${btn('›','month=Math.min(0,month+1);redraw()')}</div>
  <div class="days">${[...'일월화수목금토'].map(x=>'<b>'+x+'</b>').join('')}${'<span></span>'.repeat(first)}${Array.from({length:count},(_,i)=>{date.setDate(i+1);return '<span class="'+(data.days[day(date)]?'earned':'')+'">'+(i+1)+'</span>'}).join('')}</div>`)+
  familyPanel()+

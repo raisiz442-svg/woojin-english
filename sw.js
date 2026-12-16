@@ -1,5 +1,5 @@
 const prefix='woojin-english-';
-const cacheName=prefix+'world-v10';
+const cacheName=prefix+'world-v11';
 const url=p=>new URL(p,self.registration.scope).href;
 const assets=['index.html','index_Woojin.html','world.css','world.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'].map(url);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
