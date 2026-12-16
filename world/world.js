@@ -74,7 +74,7 @@ function tenQuestions(pool){
 }
 function progress(){
  const counts=Object.values(data.days);
- return [Array.from({length:7},(_,i)=>data.days[ago(i)]).filter(v=>v?.n>=10).length,learned(),counts.length,Math.floor(learned()/10),data.boss,learned()]
+ return [null,learned(),counts.length,Math.floor(learned()/10),data.boss,learned()]
 }
 function record(w,status,hint){
  const now=day(),prev=level();
@@ -444,36 +444,68 @@ function arena(){
  return panel(`<div class="arena"><div class="foe">👾</div>HP ${fight.hp} / 5<div class="track2"><i style="width:${fight.hp*20}%"></i></div><h2>${esc(w.ko)}</h2>
  ${fight.choice===null?fight.options.map((v,i)=>btn(esc(v.en),'strike('+i+')','wide')).join(''):(fight.options[fight.choice]===w?'✓ 정답!':'다시 기억해 봐!')+' '+esc(w.en)+btn('다음 문제','fight.index++;challenge()','wide gold')}</div>`)
 }
-const metrics=['최근 7일 중 10문제 이상 푼 날','마스터 단어','공부한 날','마스터 10단어 묶음','보스 격파','마스터 단어'];
+const metrics=['하루 10문제 이상 연속 학습일','마스터 단어','누적 학습일','마스터 10단어 묶음','보스 격파','마스터 단어'];
 let timerId;
+function giftBalance(i){
+ const target=data.targets[i],used=data.giftUses?.[i]??(data.claimed[i]?1:0)
+ let earned=0,partial=0
+ if(i===0){
+  let last
+  for(const date of Object.keys(data.days).sort()){
+   if(data.days[date].n<10)continue
+   const time=Date.parse(date)
+   if(time-last!==86400000)partial=0
+   last=time
+   if(++partial===target){earned++;partial=0}
+  }
+  if(last<Date.parse(ago(1)))partial=0
+ }else{
+  const total=progress()[i]
+  earned=Math.floor(total/target);partial=total%target
+ }
+ const pending=data.requests[i]?1:0
+ earned=Math.max(earned,used+pending)
+ return {earned,used,available:earned-used-pending,partial,target}
+}
 function rewards(){
- const p=progress();
- return '<p>목표를 달성하면 부모님과 함께 사용할 수 있어. 각 보상은 한 번씩 열려.</p>'+prizes.map((_,i)=>{
-  let req=data.requests[i],used=data.claimed[i];
-  return panel(`<h3>${esc(data.names[i])}</h3><p>${metrics[i]} · ${p[i]} / ${data.targets[i]}</p>`+
-   (used?'✓ '+esc(used)+' 사용 완료':req?'부모님 확인 중 · '+esc(req):p[i]<data.targets[i]?'🔒 도전 중':(i===5?'<textarea id="wish" maxlength="300" placeholder="엄마 아빠, 저는요…"></textarea>':'')+btn('엄마 아빠에게 보여주기','requestGift('+i+')','gold wide')))
+ return '<p>목표를 달성할 때마다 선물이 하나씩 쌓여. 모아 두고 한 장씩 써도 돼!</p>'+prizes.map((_,i)=>{
+  const req=data.requests[i],{earned,used,available,partial,target}=giftBalance(i)
+  return panel(`<h3>${esc(data.names[i])}</h3><b>🎁 사용 가능 ${available}개</b><p>총 ${earned}개 획득 · ${used}개 사용${req?' · 1개 확인 중':''}</p><p>${metrics[i]} · 다음 선물 ${partial} / ${target}</p><div class="track2"><i style="width:${100*partial/target}%"></i></div>`+
+   (data.claimed[i]?'<p>최근 사용 · '+esc(data.claimed[i])+'</p>':'')+
+   (req?'부모님 확인 중 · '+esc(req):!available?'🔒 도전 중':(i===5?'<textarea id="wish" maxlength="300" placeholder="엄마 아빠, 저는요…"></textarea>':'')+btn('1개 사용 요청하기','requestGift('+i+')','gold wide')))
  }).join('')+massage()
 }
 function requestGift(i){
+ if(data.requests[i]||!giftBalance(i).available)return;
  const msg=i===5?document.querySelector('#wish').value.trim():'사용 요청';
  if(!msg)return flash('부탁을 적어 줘!');
  data.requests[i]=msg;save();redraw();flash('우진아, 엄마 아빠에게 알려 줘!')
 }
 function approve(i){
+ if(!data.requests[i])return;
  if(!confirm(data.names[i]+' 사용을 승인할까요?'))return;
+ const {used}=giftBalance(i)
+ data.giftUses??={}
+ data.giftUses[i]=used+1
  data.claimed[i]=day();delete data.requests[i];save();redraw()
+}
+function startMassage(){
+ if(Date.now()<data.until||massageLeft()<=0)return
+ data.massagesStarted=(data.massagesStarted??(data.until?1:0))+1
+ data.until=Date.now()+600000;save();redraw()
+}
+function massageLeft(){
+ return giftBalance(3).used-(data.massagesStarted??(data.until?1:0))
 }
 function massage(){
  clearInterval(timerId);
- if(!data.claimed[3])return '';
- if(!data.until)return panel('우진 회장님, 편안하게 누워 주십시오!'+btn('마사지 10분 시작','data.until=Date.now()+600000;save();redraw()','gold wide'));
- if(Date.now()>=data.until)return '';
+ if(!(Date.now()<data.until))return massageLeft()>0?panel('남은 마사지 '+massageLeft()+'회'+btn('마사지 10분 시작','startMassage()','gold wide')):''
  timerId=setInterval(()=>{
   const node=document.querySelector('#massage');
   if(!node)return clearInterval(timerId);
   const n=Math.ceil((data.until-Date.now())/1000);
   node.textContent=n<=0?'마사지 완료! 고마워요 💛':Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
-  if(n<=0){clearInterval(timerId);chime()}
+  if(n<=0){clearInterval(timerId);chime();if(massageLeft()>0)redraw()}
  },250);
  return panel('우진 회장님 마사지 <b id="massage">진행 중</b>')
 }
