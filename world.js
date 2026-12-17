@@ -479,15 +479,20 @@ function requestGift(i){
  if(data.requests[i]||!giftBalance(i).available)return;
  const msg=i===5?document.querySelector('#wish').value.trim():'사용 요청';
  if(!msg)return flash('부탁을 적어 줘!');
- data.requests[i]=msg;save();redraw();flash('우진아, 엄마 아빠에게 알려 줘!')
+ data.requestIds??={};data.requestIds[i]=crypto.randomUUID();data.requests[i]=msg;save();redraw();flash('우진아, 엄마 아빠에게 알려 줘!')
 }
 function approve(i){
  if(!data.requests[i])return;
  if(!confirm(data.names[i]+' 사용을 승인할까요?'))return;
+ applyGift(i)
+}
+function applyGift(i){
  const {used}=giftBalance(i)
  data.giftUses??={}
  data.giftUses[i]=used+1
- data.claimed[i]=day();delete data.requests[i];save();redraw()
+ data.redemptions=[{name:data.names[i],time:Date.now()},...(data.redemptions||[])].slice(0,20)
+ data.claimed[i]=day();delete data.requests[i];delete data.requestIds?.[i];save()
+ if(screenName==='rewards'||screenName==='family')redraw()
 }
 function startMassage(){
  if(Date.now()<data.until||massageLeft()<=0)return
@@ -605,7 +610,7 @@ async function familyRequest(code,op,report){
 const channelKey='ww.family.sender'
 function familyPanel(){
  const code=localStorage.getItem(channelKey)
- return panel('<h3>가족 자동 동기화</h3><p>접속 시각, 활동 시간, 진도, 오답과 아이템을 기기에서 암호화해 가족에게 공유해요. 코드를 아는 사람은 기록을 볼 수 있어요.</p>'+
+ return panel('<h3>가족 자동 동기화</h3><p>접속 시각, 활동 시간, 진도, 오답과 아이템을 기기에서 암호화해 가족에게 공유해요. 선물 요청도 공유돼요. 코드를 아는 사람은 기록을 보고 선물을 승인할 수 있어요.</p>'+
  (code?'<p id="syncState">연결됨 · 인터넷 연결 시 자동 전송</p>'+btn('연결 코드 보기','showFamilyCode()','wide')+btn('공유 중지 · 서버 기록 삭제','unlinkFamily()','wide'):btn('가족 연결 코드 만들기','linkFamily()','wide gold')))
 }
 function showFamilyCode(){
@@ -629,10 +634,10 @@ window.sendProgress=function(r){
 }
 setInterval(()=>{if(queuedReport&&!sending)window.sendProgress(queuedReport)},30000)
 function linkFamily(){
- if(!confirm('이 기기의 학습 요약을 가족에게 자동으로 공유할까요?'))return
+ if(!confirm('학습 요약과 선물 요청을 공유하고 연결된 가족의 승인을 받을까요?'))return
  const code=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('')
  localStorage.setItem(channelKey,code);redraw()
- window.sendProgress(JSON.parse(localStorage.getItem('ww.summary.1')))
+ window.sendProgress({...JSON.parse(localStorage.getItem('ww.summary.1')),gifts:rewardSummary(),history:data.redemptions||[]})
  showFamilyCode()
 }
 async function unlinkFamily(){
@@ -643,6 +648,47 @@ async function unlinkFamily(){
  catch{alert('삭제하지 못했어요. 연결이 유지돼요. 인터넷 연결을 확인하고 다시 시도해 주세요.')}
  finally{stopping=false}
 }
+
+function rewardSummary(){
+ return prizes.map((_,i)=>{
+  const request=data.requests[i]||''
+  return {name:data.names[i],...giftBalance(i),request,id:request?data.requestIds?.[i]:'',last:data.claimed[i]||''}
+ })
+}
+function ensureRequestIds(){
+ data.requestIds??={}
+ let changed=false
+ for(const i of Object.keys(data.requests)){
+  if(!data.requestIds[i]){data.requestIds[i]=crypto.randomUUID();changed=true}
+ }
+ if(changed)save()
+}
+let pollingGifts=false
+async function pollGifts(){
+ const code=localStorage.getItem(channelKey)
+ if(!code||stopping||pollingGifts||document.hidden)return
+ pollingGifts=true
+ try{
+  for(const i of Object.keys(data.requests)){
+   const id=data.requestIds?.[i]
+   if(!id)continue
+   const queue=code+':gift:'+id
+   const decision=await familyRequest(queue,'read').catch(()=>null)
+   if(!decision||decision.id!==id||decision.action!=='approve'||decision.index!==+i)continue
+   if(stopping||localStorage.getItem(channelKey)!==code||!data.requests[i]||data.requestIds[i]!==id)continue
+   const saved=JSON.parse(localStorage.getItem(dbKey))
+   if(!saved?.requests?.[i]||saved.requestIds?.[i]!==id)continue
+   applyGift(i)
+   flash('🎁 '+data.names[i]+' 승인 완료!')
+   familyRequest(queue,'remove').catch(()=>{})
+  }
+ }finally{pollingGifts=false}
+}
+ensureRequestIds()
+setInterval(pollGifts,15000)
+document.addEventListener('visibilitychange',pollGifts)
+addEventListener('online',pollGifts)
+setTimeout(pollGifts,100)
 
 ;(()=>{
  const key='ww.summary.1'
@@ -655,13 +701,14 @@ async function unlinkFamily(){
    const prev=JSON.parse(localStorage.getItem(key)||'{}')
    const days=Object.entries(data.days).sort(([a],[b])=>b.localeCompare(a))
    const result={version:'ww-report-1',date,opened,time:now,
+    stages:[1,2].map(n=>words.filter(w=>growth(w)===n).length),
     seconds:(prev.date===date?prev.seconds||0:0)+Math.floor(seconds),
     level:level(),tier:tier(),xp:data.xp,coins:data.coins,master:learned(),count:words.length,
     days:days.slice(0,30).map(([k,d])=>[k,d.n,d.right]),total:days.reduce((n,[,d])=>n+d.n,0),
     streak:streak(),weak:weak().map(w=>w.en),items:data.owned.filter(Boolean).map(i=>wardrobe[i]?.[0]).filter(Boolean)}
    localStorage.setItem(key,JSON.stringify(result))
    seconds%=1
-   window.sendProgress?.(result)
+   if(localStorage.getItem(channelKey))window.sendProgress({...result,gifts:rewardSummary(),history:data.redemptions||[]})
   }catch{}
  }
  function tick(){

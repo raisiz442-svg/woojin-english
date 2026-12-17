@@ -1,0 +1,11 @@
+{
+ "id":"./","start_url":"./","scope":"./","lang":"ko",
+ "name":"우진이 학습 리포트","short_name":"우진 리포트",
+ "description":"성장 기록과 가족 선물 승인",
+ "display":"standalone","background_color":"#0e1328","theme_color":"#0e1328",
+ "icons":[
+  {"src":"icon-192.png","sizes":"192x192","type":"image/png"},
+  {"src":"icon-512.png","sizes":"512x512","type":"image/png"},
+  {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+ ]
+}
