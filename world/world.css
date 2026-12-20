@@ -9,6 +9,7 @@ html.ww{background:#0e1329;color:#fff;font-family:"Noto Sans CJK KR","Apple SD G
 .ww #learn h3{font-size:17px;margin-bottom:8px}
 .ww #learn .logo{font:bold italic clamp(17px,5vw,26px) Arial;letter-spacing:-1px}
 .ww .sun,.ww .logo b,.ww #learn small{color:#ffdf49}
+.ww .verTag{text-align:right;font:700 11px Arial,sans-serif;color:#9aa6c8;margin:-6px 2px 4px;letter-spacing:.02em}
 .ww #learn .pills{font:bold 14px Arial;white-space:nowrap;display:flex;align-items:center;gap:5px}
 .ww .pills span{padding:7px 8px;border-radius:18px;background:#242d4a}
 .ww #learn .gear{padding:0;background:none;box-shadow:none;border:0;font-size:23px;min-width:31px}

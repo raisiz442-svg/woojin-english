@@ -1,5 +1,6 @@
 'use strict';
 const dbKey='woojinWorld.v1';
+const appVersion='v2026.12.20';
 const esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const day=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 function ago(n){let d=new Date();d.setDate(d.getDate()-n);return day(d)}
@@ -223,7 +224,7 @@ function lobby(){
  const done=Math.min(30,d.n);
  const gift=birthday()&&data.gift.slice(0,4)!==day().slice(0,4);
  if(gift){data.gift=day();data.coins+=1021;if(!data.owned.includes(4))data.owned.push(4);const k=gear();k[0]=4;data.outfit=k;data.wear=0;save()}
- world(`<div class="flex"><div class="logo" style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none"><b>WOOJIN</b> WORLD</div><div class="pills"><span>🔥 ${streak()}</span><span>🪙 ${data.coins}</span></div></div>
+ world(`<div class="verTag">${appVersion}</div><div class="flex"><div class="logo" style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none"><b>WOOJIN</b> WORLD</div><div class="pills"><span>🔥 ${streak()}</span><span>🪙 ${data.coins}</span></div></div>
  ${quiet?panel('저장 공간을 확인해 줘. 기록이 저장되지 않을 수 있어.'):''}
  <div class="skybox">${scenery}${effects(gear())}<div class="speech" id="say">${birthday()?'우진아, 생일 축하해! 🎂':stage()?'우진아! 오늘도 달려보자!':'Lv. 5가 되면 알이 부화해!'}</div>
  ${btn(rabbit(),'poke()','pet')}<div class="player"><div class="flex"><b>Lv. ${level()}　우진이 <small> · ${esc(titles().includes(data.title)?data.title:titles()[0])}</small></b><small>${data.xp%100} / 100 XP</small></div><div style="font-size:12px;color:#9af6ee">${tier()} · ${tiers[stage()+1]?`다음 진화까지 ${(tiers[stage()+1][0]-1)*100-data.xp} XP`:"최종 진화"}</div><div class="track2"><i style="width:${data.xp%100}%"></i></div></div></div>
