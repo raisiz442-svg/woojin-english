@@ -40,6 +40,13 @@ html.ww{background:#0e1329;color:#fff;font-family:"Noto Sans CJK KR","Apple SD G
 .ww #learn button[aria-pressed=true]{border-color:#ffdc39;color:#ffdc39}
 .ww #learn #installPanel p{color:#a0f0c2!important}
 .ww #learn .arena{text-align:center}
+.ww #learn .unitLabel{margin:12px 0 6px;font-weight:700}
+.ww #learn .unitLabel b{color:#ffdf49}
+.ww .unitGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:8px 0 14px}
+.ww #learn .unitGrid button{padding:8px 2px;font-size:13px;font-weight:700;min-height:42px}
+.ww #learn .unitGrid .unitAll{grid-column:1/-1;font-size:14px}
+.ww #learn .unitGrid button[aria-pressed=true]{background:#2f3a66;border-color:#ffdc39;color:#ffdc39;box-shadow:0 3px #080d20,0 0 0 1px #ffdc3944}
+.ww .bossTag{display:inline-block;padding:4px 12px;border-radius:999px;background:#2a345a;border:1px solid #4c5a8a;color:#ffdf49;font-size:13px;font-weight:800;margin-bottom:4px}
 .ww .foe{font-size:76px;line-height:1.3}
 .ww .dance svg{animation:dance .55s infinite alternate}
 @keyframes dance{from{transform:rotate(-12deg)}to{transform:rotate(12deg) translateY(-9px)}}

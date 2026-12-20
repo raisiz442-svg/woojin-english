@@ -421,14 +421,35 @@ function evolution(){
  celebrate();chime()
 }
 let fight=null;
+const bossUnitKey='woojinWorld.bossUnit';
+function bossLabel(u){return u==='all'?'전체 랜덤':'Unit '+u}
+function savedBossUnit(){
+ try{
+  const v=localStorage.getItem(bossUnitKey);
+  if(v==='all')return 'all';
+  const n=Number(v);
+  if(Number.isInteger(n)&&n>=1&&n<=units.length)return n;
+ }catch{}
+ return 1;
+}
+function saveBossUnit(u){
+ try{localStorage.setItem(bossUnitKey,String(u))}catch{}
+}
+function selectBossUnit(u){
+ saveBossUnit(u==='all'?'all':Math.min(units.length,Math.max(1,Number(u)||1)));
+ redraw();
+}
 function challenge(){
- const w=words.find(w=>w.u===fight.unit&&w.en===fight.list[fight.index%fight.list.length]);
+ const w=fight.list[fight.index%fight.list.length];
  const pool=shuffled(words.filter(v=>v.en!==w.en&&!senses(v.ko).some(k=>senses(w.ko).includes(k))));
  fight.w=w;fight.options=shuffled([w,...pool.slice(0,3)]);fight.choice=null;redraw()
 }
-function launch(){
- const unit=Number(document.querySelector('#stage').value);
- fight={unit,index:0,hp:5,list:shuffled(units[unit-1].map(p=>p[0]))};challenge()
+function launch(nextUnit){
+ const raw=nextUnit!==undefined?nextUnit:savedBossUnit();
+ const unit=raw==='all'?'all':Math.min(units.length,Math.max(1,Number(raw)||1));
+ saveBossUnit(unit);
+ const list=shuffled(unit==='all'?words.slice():words.filter(w=>w.u===unit));
+ fight={unit,index:0,hp:5,list};challenge()
 }
 function strike(i){
  if(!fight||fight.choice!==null)return;
@@ -438,10 +459,26 @@ function strike(i){
  record(fight.w,ok?'yes':'no',false);redraw()
 }
 function arena(){
- if(!fight)return panel('<h3>👾 우진이 vs 우주 슬라임</h3><p>한글 뜻에 맞는 영어를 골라 봐. 5번 맞히면 보스 격파! 추가 보상은 20코인이야.</p><select id="stage" aria-label="배틀 단원">'+units.map((_,i)=>'<option value="'+(i+1)+'">Unit '+(i+1)+'</option>').join('')+'</select>'+btn('도전하기','launch()','gold wide'));
- if(!fight.hp)return panel('<div class="arena"><h2>우진이 승리! +20코인</h2><div class="dance pet">'+rabbit()+'<span class="music">♫</span></div><h2>L을 가져가~ 🎵</h2>'+btn('다른 단원 도전','view(\'battle\')','gold wide')+'</div>');
+ if(!fight){
+  const cur=savedBossUnit();
+  return panel('<h3>👾 우진이 vs 우주 슬라임</h3><p>한글 뜻에 맞는 영어를 골라 봐. 5번 맞히면 보스 격파! 추가 보상은 20코인이야.</p>'
+   +'<p class="unitLabel">도전할 단원 선택 · <b>'+bossLabel(cur)+'</b></p>'
+   +'<div class="unitGrid" role="group" aria-label="배틀 단원">'
+   +'<button class="unitAll" aria-pressed="'+(cur==='all')+'" onclick="selectBossUnit(\'all\')">🔀 전체 랜덤 (Unit 1~'+units.length+')</button>'
+   +units.map((_,i)=>{const u=i+1;return '<button aria-pressed="'+(cur===u)+'" onclick="selectBossUnit('+u+')">Unit '+u+'</button>'}).join('')
+   +'</div>'
+   +btn('도전하기 ('+bossLabel(cur)+')','launch()','gold wide'));
+ }
+ if(!fight.hp){
+  const isAll=fight.unit==='all';
+  const next=isAll?'all':(fight.unit<units.length?fight.unit+1:'all');
+  const nextLabel=isAll?'전체 랜덤 다시 도전':(fight.unit<units.length?'다음 단원 도전 (Unit '+next+')':'전체 랜덤 도전');
+  const nextArg=next==='all'?"'all'":next;
+  return panel('<div class="arena"><div class="bossTag">'+bossLabel(fight.unit)+' 격파!</div><h2>우진이 승리! +20코인</h2><div class="dance pet">'+rabbit()+'<span class="music">♫</span></div><h2>L을 가져가~ 🎵</h2>'+btn(nextLabel,'launch('+nextArg+')','gold wide')+btn('단원 고르기','view(\'battle\')','wide')+'</div>');
+ }
  const w=fight.w;
- return panel(`<div class="arena"><div class="foe">👾</div>HP ${fight.hp} / 5<div class="track2"><i style="width:${fight.hp*20}%"></i></div><h2>${esc(w.ko)}</h2>
+ const tag=fight.unit==='all'?'전체 랜덤 · Unit '+w.u:bossLabel(fight.unit);
+ return panel(`<div class="arena"><div class="bossTag">${tag}</div><div class="foe">👾</div>HP ${fight.hp} / 5<div class="track2"><i style="width:${fight.hp*20}%"></i></div><h2>${esc(w.ko)}</h2>
  ${fight.choice===null?fight.options.map((v,i)=>btn(esc(v.en),'strike('+i+')','wide')).join(''):(fight.options[fight.choice]===w?'✓ 정답!':'다시 기억해 봐!')+' '+esc(w.en)+btn('다음 문제','fight.index++;challenge()','wide gold')}</div>`)
 }
 const metrics=['하루 10문제 이상 연속 학습일','마스터 단어','누적 학습일','마스터 10단어 묶음','보스 격파','마스터 단어'];
