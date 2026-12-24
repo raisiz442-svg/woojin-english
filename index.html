@@ -330,7 +330,7 @@ html:not(.printing) .shell,html:not(.printing) #back,html.printing #learn{displa
 </div>
 <script>
   // 단원별 [영어 표현, 우리말 뜻]
-  const units = [
+  let units = [
     [ // Unit 1
       ["culture","문화"],
       ["unique","독특한"],
@@ -604,6 +604,7 @@ html:not(.printing) .shell,html:not(.printing) #back,html.printing #learn{displa
       ["race","인종"]
     ]
   ];
+  const act1Units = units;
 
   const unitList = document.querySelector('#units');
   const pages = document.querySelector('#pages');
@@ -782,7 +783,7 @@ html:not(.printing) .shell,html:not(.printing) #back,html.printing #learn{displa
 const app=document.getElementById('learn');
 let mode,deck,pos,results,checked;
 const chosen=new Set([1]);
-const words=units.flatMap((list,i)=>list.map(([en,ko])=>({en,ko,u:i+1})));
+let words=units.flatMap((list,i)=>list.map(([en,ko])=>({en,ko,u:i+1,act:1})));
 const speechOK = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 let muted=false, currentVoice=null;
 try { muted=localStorage.getItem('woojin.cards.muted')==='yes' } catch {}
@@ -905,11 +906,12 @@ function home(){
  document.documentElement.classList.remove('printing');
  lobby()
 }
-function paper(){document.documentElement.classList.remove("ww","exam","mini","tight");go("paper");document.documentElement.classList.add('printing');resizePreview();window.scrollTo(0,0)}
+function paper(){document.documentElement.classList.remove("ww","exam","mini","tight");go("paper");document.documentElement.classList.add('printing');render(true);resizePreview();window.scrollTo(0,0)}
 function nav(title,fn='home()'){return `<div class="row"><button onclick="goBack()">‹ ${screenName==="study"?(deck.length<15?'이전':'단원 선택'):fn==='home()'?'첫 화면':'단원 선택'}</button><b>${title}</b></div>`}
 function setup(m){
  mode=m;go("units");
- show(nav(m===1?'공부 단어카드':'모바일 시험')+`<h1>단원을 골라 봐!</h1>${paused?.mode===m?'<button class="wide go" style="margin:0 0 14px" onclick="resumeSession()">이어서 '+(m===1?'공부하기':paused.showingScore?'결과 보기':'풀기')+' →</button>':''}<div class="row"><p>${m===2?quizHint():'여러 단원을 함께 고를 수 있어.'}</p><button id="all"></button></div><div class="grid">${units.map((_,i)=>`<button data-u="${i+1}" aria-label="${i+1}단원">${i+1}</button>`).join('')}</div>${m===2?`<div role="group" aria-label="문제당 제한 시간"><b>문제당 제한 시간</b><div class="row" style="margin:9px 0">${[10,15,20].map(sec=>`<button style="flex:1" data-sec="${sec}" aria-pressed="${limitMs===sec*1000}">${sec}초</button>`).join('')}</div></div>`:''}<button class="wide go" id="begin"></button>`);
+ const actHead=typeof actInfo==='function'?actInfo().emoji+' '+actInfo().id+'막 · ':'';
+ show(nav(actHead+(m===1?'공부 단어카드':'모바일 시험'))+`<h1>단원을 골라 봐!</h1>${paused?.mode===m?'<button class="wide go" style="margin:0 0 14px" onclick="resumeSession()">이어서 '+(m===1?'공부하기':paused.showingScore?'결과 보기':'풀기')+' →</button>':''}<div class="row"><p>${m===2?quizHint():'여러 단원을 함께 고를 수 있어.'}</p><button id="all"></button></div><div class="grid">${units.map((_,i)=>`<button data-u="${i+1}" aria-label="${i+1}단원">${i+1}</button>`).join('')}</div>${m===2?`<div role="group" aria-label="문제당 제한 시간"><b>문제당 제한 시간</b><div class="row" style="margin:9px 0">${[10,15,20].map(sec=>`<button style="flex:1" data-sec="${sec}" aria-pressed="${limitMs===sec*1000}">${sec}초</button>`).join('')}</div></div>`:''}<button class="wide go" id="begin"></button>`);
  const all=app.querySelector('#all'),begin=app.querySelector('#begin'),buttons=app.querySelectorAll('[data-u]');
  function update(){
  buttons.forEach(b=>b.setAttribute('aria-pressed',chosen.has(+b.dataset.u)));
@@ -1116,7 +1118,7 @@ function finish(){
   })
  })
 }
-</script><script src="world.js"></script><script>history.replaceState({page:"home"},"",location.pathname+location.search);
+</script><script src="acts.js"></script><script src="world.js"></script><script>history.replaceState({page:"home"},"",location.pathname+location.search);
 home()
 </script>
 </body>

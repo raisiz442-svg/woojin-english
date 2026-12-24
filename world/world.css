@@ -10,6 +10,25 @@ html.ww{background:#0e1329;color:#fff;font-family:"Noto Sans CJK KR","Apple SD G
 .ww #learn .logo{font:bold italic clamp(17px,5vw,26px) Arial;letter-spacing:-1px}
 .ww .sun,.ww .logo b,.ww #learn small{color:#ffdf49}
 .ww .verTag{text-align:right;font:700 11px Arial,sans-serif;color:#9aa6c8;margin:-6px 2px 4px;letter-spacing:.02em}
+.ww .actBar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;margin:8px 0 6px;background:#1b2340;border:1px solid #394670;border-radius:15px}
+.ww .actBarInfo{min-width:0;display:grid;gap:2px}
+.ww .actBarInfo b{font-size:14px;color:#fff}
+.ww .actBarInfo small{font-size:12px;color:#9af6ee!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ww #learn .actBar button{padding:7px 11px;font-size:13px;min-height:36px;white-space:nowrap;flex-shrink:0}
+.ww .actCard{display:flex;gap:12px;align-items:center}
+.ww .actCard.locked{opacity:.78}
+.ww .actCard.current .actThumb{border-color:#ffdc39;box-shadow:0 0 0 2px #ffdc3944}
+.ww .actThumb{width:82px;height:88px;flex-shrink:0;border-radius:14px;background:linear-gradient(#1b2862,#5251af 72%,#ed99ac);border:1px solid #4d598a;padding:4px;display:flex;align-items:center;justify-content:center}
+.ww .actCard.locked .actThumb svg{filter:grayscale(.45) brightness(.85)}
+.ww .actBody{flex:1;min-width:0}
+.ww .actBody p{font-size:13px;margin:3px 0 6px!important}
+.ww .actBtns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.ww #learn .actBtns button{flex:1;min-width:108px;padding:7px 8px;font-size:13px;min-height:36px}
+.ww .soonGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.ww .soonCard{display:grid;justify-items:center;gap:3px;padding:10px 8px;border-radius:12px;background:#141b35;border:1px dashed #3a466e;text-align:center}
+.ww .soonCard span{font-size:26px;filter:grayscale(.35)}
+.ww .soonCard b{font-size:13px;color:#e6ecff}
+.ww .soonCard small{font-size:11px;color:#9aa6c8!important}
 .ww #learn .pills{font:bold 14px Arial;white-space:nowrap;display:flex;align-items:center;gap:5px}
 .ww .pills span{padding:7px 8px;border-radius:18px;background:#242d4a}
 .ww #learn .gear{padding:0;background:none;box-shadow:none;border:0;font-size:23px;min-width:31px}
