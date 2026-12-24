@@ -1,6 +1,6 @@
 'use strict';
 const dbKey='woojinWorld.v1';
-const appVersion='v2026.12.24';
+const appVersion='v2026.12.24-2';
 const actStoreKey='woojinWorld.act';
 const petStoreKey='woojinWorld.pet';
 const previewActsKey='woojinWorld.previewActs';
@@ -141,19 +141,43 @@ function quizHint(){
  const n=learned()
  return masteryGoal()+'<br>'+(n===words.length?'선택 단원에서 10문제 복습':n*10>words.length*9?'10문제 중 '+Math.min(2,words.length-n)+'문제는 전 단원 미마스터 단어에서 골라요.':'10문제 · 아직 마스터하지 않은 단어 먼저!')
 }
+let lastQuizKeys=new Set();
 function tenQuestions(pool){
- function priority(w){
-  const hits=stats(w)?.hits||[]
-  if(mastered(w))return 5
-  return 2-hits.length
+ const unmastered=pool.filter(w=>!mastered(w));
+ const base=unmastered.length>=10?unmastered:pool;
+ const freshPool=base.filter(w=>!lastQuizKeys.has(keyOf(w)));
+ const source=freshPool.length>=10?freshPool:base;
+ const byUnit=new Map();
+ for(const w of shuffled(source)){
+  const k=w.u;
+  if(!byUnit.has(k))byUnit.set(k,[]);
+  byUnit.get(k).push(w);
  }
- const ordered=items=>shuffled(items).sort((a,b)=>priority(a)-priority(b))
- const pick=learned()*10>words.length*9?ordered(words.filter(w=>!mastered(w))).slice(0,2):[]
- for(const w of ordered(pool)){
-  if(pick.length===10)break
-  if(!pick.includes(w))pick.push(w)
+ const pick=[];
+ if(learned()*10>words.length*9){
+  for(const w of shuffled(words.filter(w=>!mastered(w)))){
+   if(pick.length===2)break;
+   pick.push(w);
+  }
  }
- return pick
+ const unitKeys=shuffled([...byUnit.keys()]);
+ let added=true;
+ while(pick.length<10&&added){
+  added=false;
+  for(const u of shuffled(unitKeys)){
+   const arr=byUnit.get(u);
+   while(arr.length&&pick.includes(arr[arr.length-1]))arr.pop();
+   if(arr.length){pick.push(arr.pop());added=true;if(pick.length===10)break}
+  }
+ }
+ if(pick.length<10){
+  for(const w of shuffled(pool)){
+   if(pick.length===10)break;
+   if(!pick.includes(w))pick.push(w);
+  }
+ }
+ lastQuizKeys=new Set(pick.map(keyOf));
+ return shuffled(pick);
 }
 function progress(){
  const counts=Object.values(data.days),totalMastered=allLearned();
